@@ -1,5 +1,6 @@
 ﻿import {
     useId,
+    useState,
     type ButtonHTMLAttributes,
     type InputHTMLAttributes,
     type ReactNode,
@@ -13,6 +14,7 @@ export function cx(...classes: (string | false | null | undefined)[]) {
 // Buttons
 
 type ButtonVariant = "primary" | "secondary" | "danger";
+type ButtonSize = "md" | "sm";
 
 const buttonVariants: Record<ButtonVariant, string> = {
     primary: "bg-brand text-surface hover:bg-brand-hover",
@@ -20,19 +22,26 @@ const buttonVariants: Record<ButtonVariant, string> = {
     danger: "bg-danger text-surface hover:bg-danger/85",
 };
 
+const buttonSizes: Record<ButtonSize, string> = {
+    md: "px-4 py-2 text-sm",
+    sm: "px-3 py-1 text-xs",
+};
+
 export function Button({
                            variant = "primary",
+                           size = "md",
                            type = "button",
                            className,
                            ...props
-                       }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+                       }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
     return (
         <button
             type={type}
             className={cx(
-                "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-bold",
+                "inline-flex items-center justify-center gap-2 rounded-lg font-bold",
                 "cursor-pointer transition disabled:cursor-not-allowed disabled:opacity-60",
                 buttonVariants[variant],
+                buttonSizes[size],
                 className,
             )}
             {...props}
@@ -184,5 +193,53 @@ export function Badge({
         >
             {children}
         </span>
+    );
+}
+// Confirm button
+
+export function ConfirmButton({
+                                  label,
+                                  confirmLabel = "Yes",
+                                  onConfirm,
+                                  disabled,
+                              }: {
+    label: string;
+    confirmLabel?: string;
+    onConfirm: () => Promise<void>;
+    disabled?: boolean;
+}) {
+    const [confirming, setConfirming] = useState(false);
+    const [busy, setBusy] = useState(false);
+
+    if (!confirming) {
+        return (
+            <Button variant="secondary" size="sm" onClick={() => setConfirming(true)} disabled={disabled}>
+                {label}
+            </Button>
+        );
+    }
+
+    return (
+        <div className="inline-flex gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
+                Cancel
+            </Button>
+            <Button
+                variant="danger"
+                size="sm"
+                disabled={busy}
+                onClick={async () => {
+                    setBusy(true);
+                    try {
+                        await onConfirm();
+                    } finally {
+                        setBusy(false);
+                        setConfirming(false);
+                    }
+                }}
+            >
+                {busy ? "Working…" : confirmLabel}
+            </Button>
+        </div>
     );
 }

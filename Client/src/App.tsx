@@ -14,6 +14,7 @@ import EmployeeDetailPage from "./pages/admin/EmployeeDetailPage";
 import RulesPage from "./pages/admin/RulesPage";
 import CalendarPage from "./pages/admin/CalendarPage";
 import NewEmployeePage from "./pages/admin/NewEmployeePage";
+import NewRuleSetPage from "./pages/admin/NewRuleSetPage";
 
 
 const homeFor = (role: string | null) => {
@@ -115,6 +116,7 @@ export function App() {
                 <Route path="employees/:id" element={<EmployeeDetailPage />} />
                 <Route path="employees/new" element={<NewEmployeePage />} />
                 <Route path="rules" element={<RulesPage />} />
+                <Route path="rules/new" element={<NewRuleSetPage />} />
                 <Route path="calendar" element={<CalendarPage />} />
             </Route>
             <Route

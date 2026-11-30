@@ -27,3 +27,14 @@ export function addDays(iso: string, days: number): string {
 export function formatTime(time?: string | null): string {
     return time ? time.slice(0, 5) : "";
 }
+
+/** "2026-12-24" -> "Thu". Uses UTC so the timezone can't change the day. */
+export function weekdayShort(iso: string): string {
+    return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+}
+
+export function dayOffTypeLabel(type?: string | null): string {
+    if (type === "PublicHoliday") return "Public holiday";
+    if (type === "CompanyDayOff") return "Company day off";
+    return type ?? "—";
+}
