@@ -7,6 +7,7 @@ using Microsoft.OpenApi;
 using Service.Implementation;
 using Service.Security;
 using Service.Security.Auth;
+using Service.Holiday;
 
 namespace Service;
 
@@ -22,6 +23,8 @@ public static class Startup
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IHolidayRuleSetService, HolidayRuleSetService>();
         services.AddScoped<ICalendarDayOffService, CalendarDayOffService>();
+        services.AddScoped<IHolidayRequestService, HolidayRequestService>();
+        services.AddSingleton<HolidayBalanceCalculator>();
         services.AddSingleton(TimeProvider.System);
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
