@@ -1,4 +1,4 @@
-﻿import type { WeeklyHoursRequest } from "@/api/Api";
+﻿import type { WeeklyHoursRequest, WorkScheduleResponse } from "@/api/Api";
 import { fieldClass } from "@/components/ui";
 
 export const weekdays = [
@@ -26,6 +26,21 @@ export function defaultWeek(): WeekSchedule {
     };
 }
 
+/** Turns a schedule from the API into form state (used to prefill a new period). */
+export function weekFromSchedule(schedule?: WorkScheduleResponse): WeekSchedule {
+    const week = defaultWeek();
+    if (!schedule?.days) return week;
+
+    for (const { key, label } of weekdays) {
+        const day = schedule.days.find(d => d.day === label);
+        week[key] = {
+            from: day?.from?.slice(0, 5) ?? "",
+            to: day?.to?.slice(0, 5) ?? "",
+        };
+    }
+    return week;
+}
+
 function minutes(time: string): number {
     const [h, m] = time.split(":").map(Number);
     return h * 60 + m;
@@ -44,6 +59,11 @@ export function validateWeek(week: WeekSchedule): string | null {
         if (!from || !to) return `${label}: fill in both "from" and "to", or mark it as a day off.`;
         if (minutes(to) <= minutes(from)) return `${label}: "to" must be later than "from".`;
     }
+
+    if (weekdays.every(({ key }) => !week[key].from)) {
+        return "The schedule must have at least one working day.";
+    }
+
     return null;
 }
 

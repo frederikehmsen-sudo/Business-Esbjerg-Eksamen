@@ -15,3 +15,15 @@ export function employmentTypeLabel(type?: string | null): string {
     if (type === "PartTime") return "Part time";
     return type ?? "—";
 }
+
+/** "2026-11-30" + 1 -> "2026-12-01". Uses UTC so daylight saving can't shift the date. */
+export function addDays(iso: string, days: number): string {
+    const date = new Date(`${iso}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}
+
+/** "08:00:00" -> "08:00" */
+export function formatTime(time?: string | null): string {
+    return time ? time.slice(0, 5) : "";
+}
