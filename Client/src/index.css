@@ -1,30 +1,62 @@
-:root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #fbf0df;
+  --color-brand-hover: #f3d5a3;
+  --color-surface: #1a1a1a;
+  --color-page: #242424;
+  --color-line: #444444;
+  --color-danger: #ff6b6b;
+  --color-success: #6bff95;
 }
-body {
-  margin: 0;
-  display: grid;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
-  position: relative;
+
+@layer base {
+  :root {
+    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    color-scheme: light dark;
+    color: rgba(255, 255, 255, 0.87);
+    background-color: #242424;
+  }
+  html {
+    scrollbar-gutter: stable;
+  }
+  body {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    min-width: 320px;
+    min-height: 100vh;
+    position: relative;
+  }
+  #root {
+    width: 100%;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.05;
+    background: url("./assets/be_logo.png");
+    background-size: 256px;
+    transform: rotate(-12deg) scale(1.35);
+    pointer-events: none;
+  }
+  h1 {
+    font-size: 3.2em;
+    line-height: 1.1;
+  }
+  code {
+    background-color: #1a1a1a;
+    padding: 0.2em 0.4em;
+    border-radius: 0.3em;
+    font-family: monospace;
+  }
 }
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.05;
-  background: url("./assets/be_logo.png");
-  background-size: 256px;
-  transform: rotate(-12deg) scale(1.35);
-  animation: slide 30s linear infinite;
-  pointer-events: none;
-}
+@layer components {
+
+
 @keyframes slide {
   from {
     background-position: 0 0;
@@ -99,16 +131,6 @@ body::before {
   to {
     transform: rotate(360deg);
   }
-}
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
-code {
-  background-color: #1a1a1a;
-  padding: 0.2em 0.4em;
-  border-radius: 0.3em;
-  font-family: monospace;
 }
 .api-tester {
   margin: 2rem auto 0;
@@ -337,4 +359,5 @@ code {
 .form-success {
   color: #6bff95;
   font-size: 0.9em;
+}
 }
