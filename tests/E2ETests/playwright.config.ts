@@ -37,7 +37,7 @@ export default defineConfig({
       command: 'dotnet run',
       cwd: '../../Server/API',
       url: 'http://localhost:5209/swagger/v1/swagger.json',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: true,
       timeout: 120_000,
       env: {
         ConnectionStrings__Default: 'Data Source=e2e.db',
