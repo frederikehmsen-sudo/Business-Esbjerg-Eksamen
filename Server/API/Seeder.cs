@@ -24,6 +24,8 @@ public class Seeder(AppDatabase db, IPasswordHasher passwordHasher)
         db.CreateTable<WorkSchedule>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<HolidayRequest>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<HolidayRequestEvent>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<HolidayTransfer>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<HolidayTransferEvent>(tableOptions: TableOptions.CreateIfNotExists);
 
         SeedUsers();
         SeedHolidayRuleSet();

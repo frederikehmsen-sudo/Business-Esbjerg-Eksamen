@@ -4,25 +4,41 @@ namespace Service.Holiday;
 
 public record HolidayUsage(DateOnly Date, HolidayAccount Account);
 
-// A "pot" is the holiday earned in one earning period.
+
 public class HolidayPot
 {
     public HolidayAccount Account { get; init; }
     public DateOnly EarningFrom { get; init; }
     public DateOnly EarningTo { get; init; }
     public DateOnly UsableFrom { get; init; }
-    public DateOnly UsableTo { get; init; } // expiry date
+    public DateOnly UsableTo { get; init; } 
 
     public decimal EarnedDays { get; internal set; }
     public decimal UsedDays { get; internal set; }
-    public decimal RemainingDays => EarnedDays - UsedDays;
+    public decimal TransferredOutDays { get; internal set; }
+    public decimal RemainingDays => EarnedDays - UsedDays - TransferredOutDays;
     public decimal RemainingHours { get; internal set; }
+
+    public HolidayPot? TransferredFrom { get; init; }
+    public bool IsTransfer => TransferredFrom is not null;
+    internal decimal TransferDays { get; init; }
 
     internal List<(DateOnly CreditedOn, decimal Days)> Credits { get; } = [];
 
     public bool IsUsableOn(DateOnly date) => date >= UsableFrom && date <= UsableTo;
 
-    internal decimal EarnedOn(DateOnly date) => Credits.Where(c => c.CreditedOn <= date).Sum(c => c.Days);
+    internal decimal EarnedOn(DateOnly date)
+    {
+        if (TransferredFrom is not { } source)
+            return Credits.Where(c => c.CreditedOn <= date).Sum(c => c.Days);
+
+        if (date < UsableFrom)
+            return 0;
+
+        
+        var leftAtExpiry = source.EarnedOn(source.UsableTo) - source.UsedDays;
+        return Math.Clamp(leftAtExpiry, 0, TransferDays);
+    }
 }
 
 public record HolidayBalance(DateOnly AsOf, decimal DayLengthHours, IReadOnlyList<HolidayPot> Pots)
@@ -39,27 +55,39 @@ public class HolidayBalanceCalculator
     public const decimal DefaultFullTimeWeeklyHours = 37m;
     private const int WorkDaysPerWeek = 5;
 
+    // transfers: only the APPROVED transfers of this employee.
     public HolidayBalance Calculate(
         Employee employee,
         IReadOnlyList<WorkSchedule> schedules,
         IReadOnlyList<HolidayRuleSet> ruleSets,
         IReadOnlyList<HolidayUsage> usages,
         DateOnly asOf,
-        decimal fullTimeWeeklyHours = DefaultFullTimeWeeklyHours)
+        decimal fullTimeWeeklyHours = DefaultFullTimeWeeklyHours,
+        IReadOnlyList<HolidayTransfer>? transfers = null)
     {
-        var pots = new Dictionary<(HolidayAccount, DateOnly), HolidayPot>();
+        var earned = new Dictionary<(HolidayAccount, DateOnly), HolidayPot>();
+        AddAccrual(employee, ruleSets, asOf, fullTimeWeeklyHours, earned);
 
-        AddAccrual(employee, ruleSets, asOf, fullTimeWeeklyHours, pots);
+        var pots = earned.Values.ToList();
+        pots.AddRange(TransferPots(earned, transfers ?? []));
+
         SpendUsages(schedules, usages, asOf, pots);
 
-        var dayLength = DayLengthForDisplay(schedules, asOf);
-        foreach (var pot in pots.Values)
-        {
+        foreach (var pot in pots)
             pot.EarnedDays = pot.EarnedOn(asOf);
-            pot.RemainingHours = RoundHours(pot.RemainingDays * dayLength);
-        }
 
-        var ordered = pots.Values.OrderBy(p => p.Account).ThenBy(p => p.EarningFrom).ToList();
+        foreach (var transfer in pots.Where(p => p.IsTransfer && asOf > p.TransferredFrom!.UsableTo))
+            transfer.TransferredFrom!.TransferredOutDays += transfer.EarnedDays;
+
+        var dayLength = DayLengthForDisplay(schedules, asOf);
+        foreach (var pot in pots)
+            pot.RemainingHours = RoundHours(pot.RemainingDays * dayLength);
+
+        var ordered = pots
+            .OrderBy(p => p.Account)
+            .ThenBy(p => p.EarningFrom)
+            .ThenBy(p => p.IsTransfer)
+            .ToList();
         return new HolidayBalance(asOf, dayLength, ordered);
     }
 
@@ -140,13 +168,37 @@ public class HolidayBalanceCalculator
         return pot;
     }
 
+    // transfers
+    private static IEnumerable<HolidayPot> TransferPots(
+        Dictionary<(HolidayAccount, DateOnly), HolidayPot> earned,
+        IReadOnlyList<HolidayTransfer> transfers) =>
+        transfers
+            .GroupBy(t => (t.Account, t.FromEarningFrom))
+            .Where(g => earned.ContainsKey(g.Key))
+            .Select(g =>
+            {
+                var source = earned[g.Key];
+                var periodMonths = (source.EarningTo.Year - source.EarningFrom.Year) * 12
+                                   + source.EarningTo.Month - source.EarningFrom.Month + 1;
+                return new HolidayPot
+                {
+                    Account = source.Account,
+                    EarningFrom = source.EarningFrom,
+                    EarningTo = source.EarningTo,
+                    UsableFrom = source.UsableTo.AddDays(1),
+                    UsableTo = source.UsableTo.AddDays(1).AddMonths(periodMonths).AddDays(-1),
+                    TransferredFrom = source,
+                    TransferDays = g.Sum(t => t.Days),
+                };
+            });
+
     // usage
 
     private static void SpendUsages(
         IReadOnlyList<WorkSchedule> schedules,
         IReadOnlyList<HolidayUsage> usages,
         DateOnly asOf,
-        Dictionary<(HolidayAccount, DateOnly), HolidayPot> pots)
+        IReadOnlyList<HolidayPot> pots)
     {
         foreach (var usage in usages.Where(u => u.Date <= asOf).OrderBy(u => u.Date))
         {
@@ -154,9 +206,11 @@ public class HolidayBalanceCalculator
             if (cost == 0)
                 continue;
 
-            var usable = pots.Values
+          
+            var usable = pots
                 .Where(p => p.Account == usage.Account && p.IsUsableOn(usage.Date))
                 .OrderBy(p => p.UsableTo)
+                .ThenBy(p => !p.IsTransfer)
                 .ToList();
 
             if (usable.Count == 0)

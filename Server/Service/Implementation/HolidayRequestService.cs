@@ -8,6 +8,7 @@ namespace Service.Implementation;
 
 public class HolidayRequestService(
     IHolidayRequestRepository requestRepository,
+    IHolidayTransferRepository transferRepository,
     IEmployeeRepository employeeRepository,
     IWorkScheduleRepository workScheduleRepository,
     IHolidayRuleSetRepository ruleSetRepository,
@@ -16,7 +17,7 @@ public class HolidayRequestService(
 {
     private const decimal Tolerance = 0.0001m;
 
-    private static readonly List<HolidayRequestStatus> Active =
+    internal static readonly List<HolidayRequestStatus> Active =
         [HolidayRequestStatus.Pending, HolidayRequestStatus.Approved, HolidayRequestStatus.CancellationRequested];
 
     private static readonly List<HolidayRequestStatus> Booked =
@@ -75,8 +76,7 @@ public class HolidayRequestService(
                 request.Status = HolidayRequestStatus.Cancelled;
                 break;
             case HolidayRequestStatus.Approved:
-                if (request.StartDate <= Today)
-                    throw new InvalidOperationException("Holiday that has already started cannot be cancelled.");
+                EnsureNotStarted(request);
                 request.Status = HolidayRequestStatus.CancellationRequested;
                 break;
             default:
@@ -118,6 +118,8 @@ public class HolidayRequestService(
                 request.Status = HolidayRequestStatus.Approved;
                 break;
             case HolidayRequestStatus.CancellationRequested:
+                // The holiday may have started while the cancellation was waiting.
+                EnsureNotStarted(request);
                 request.Status = HolidayRequestStatus.Cancelled;
                 break;
             default:
@@ -206,6 +208,12 @@ public class HolidayRequestService(
         return (start, end, account);
     }
 
+    private void EnsureNotStarted(HolidayRequest request)
+    {
+        if (request.StartDate <= Today)
+            throw new InvalidOperationException("Holiday that has already started cannot be cancelled.");
+    }
+
     
     private List<(DateOnly Date, decimal Hours)> Check(
         Employee employee, DateOnly start, DateOnly end, HolidayAccount account,
@@ -234,7 +242,7 @@ public class HolidayRequestService(
 
         var usages = ToUsages(others, schedules, daysOff);
         usages.AddRange(days.Select(d => new HolidayUsage(d.Date, account)));
-        CheckBalance(employee, schedules, ruleSets, usages, others, account, start, end);
+        CheckBalance(employee, schedules, ruleSets, ApprovedTransfers(employee.Id), usages, others, account, start, end);
 
         return days;
     }
@@ -260,7 +268,7 @@ public class HolidayRequestService(
  
     private void CheckBalance(
         Employee employee, List<WorkSchedule> schedules, List<HolidayRuleSet> ruleSets,
-        List<HolidayUsage> usages, List<HolidayRequest> others,
+        List<HolidayTransfer> transfers, List<HolidayUsage> usages, List<HolidayRequest> others,
         HolidayAccount account, DateOnly start, DateOnly end)
     {
         
@@ -285,7 +293,7 @@ public class HolidayRequestService(
             HolidayBalance balance;
             try
             {
-                balance = calculator.Calculate(employee, schedules, ruleSets, usages, checkpoint);
+                balance = calculator.Calculate(employee, schedules, ruleSets, usages, checkpoint, transfers: transfers);
             }
             catch (InvalidOperationException e)
             {
@@ -301,7 +309,8 @@ public class HolidayRequestService(
                     $"Not enough {account} holiday. On {checkpoint:yyyy-MM-dd} the balance would be " +
                     $"{balance.AvailableHours(account)} hours (allowed holiday debt: {maxDebt} days).");
 
-            var periodEndingHere = balance.Pots.FirstOrDefault(p => p.Account == account && p.EarningTo == checkpoint);
+            var periodEndingHere = balance.Pots.FirstOrDefault(p =>
+                !p.IsTransfer && p.Account == account && p.EarningTo == checkpoint);
             if (account == HolidayAccount.Weeks1To5 && periodEndingHere is not null && periodEndingHere.RemainingDays < -Tolerance)
                 throw new ArgumentException(
                     $"Holiday debt must be paid back by {checkpoint:yyyy-MM-dd}. " +
@@ -323,7 +332,7 @@ public class HolidayRequestService(
             : requestRepository.GetCalendarDaysOff(booked.Min(r => r.StartDate), booked.Max(r => r.EndDate)).ToHashSet();
 
         var b = calculator.Calculate(employee, schedules, ruleSetRepository.GetAll(),
-            ToUsages(booked, schedules, daysOff), date);
+            ToUsages(booked, schedules, daysOff), date, transfers: ApprovedTransfers(employee.Id));
 
         return new HolidayBalanceResponse(
             employee.Id, employee.Name, b.AsOf, b.DayLengthHours,
@@ -332,8 +341,15 @@ public class HolidayRequestService(
             b.Pots.Select(p => new HolidayPeriodResponse(
                 p.Account.ToString(), p.EarningFrom, p.EarningTo, p.UsableFrom, p.UsableTo,
                 Round(p.EarnedDays), Round(p.UsedDays), Round(p.RemainingDays), p.RemainingHours,
-                Expired: b.AsOf > p.UsableTo)).ToList());
+                Expired: b.AsOf > p.UsableTo,
+                TransferredOutDays: Round(p.TransferredOutDays),
+                IsTransfer: p.IsTransfer)).ToList());
     }
+
+    private List<HolidayTransfer> ApprovedTransfers(Guid employeeId) =>
+        transferRepository.GetForEmployee(employeeId)
+            .Where(t => t.Status == HolidayRequestStatus.Approved)
+            .ToList();
 
     private HashSet<DateOnly> DaysOff(List<HolidayRequest> others, DateOnly start, DateOnly end)
     {
@@ -360,7 +376,7 @@ public class HolidayRequestService(
         return result;
     }
 
-    private static List<HolidayUsage> ToUsages(
+    internal static List<HolidayUsage> ToUsages(
         List<HolidayRequest> requests, List<WorkSchedule> schedules, HashSet<DateOnly> daysOff) =>
         requests
             .SelectMany(r => WorkingDays(schedules, daysOff, r.StartDate, r.EndDate)

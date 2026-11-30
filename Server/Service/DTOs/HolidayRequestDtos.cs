@@ -18,7 +18,6 @@ public class HolidayDecisionRequest
 }
 
 
-
 public record HolidayRequestResponse(
     Guid Id, Guid EmployeeId, string EmployeeName, string Account,
     DateOnly StartDate, DateOnly EndDate, int WorkingDays, decimal Hours,
@@ -40,7 +39,7 @@ public record HolidayPeriodResponse(
     DateOnly EarningFrom, DateOnly EarningTo,
     DateOnly UsableFrom, DateOnly UsableTo,
     decimal EarnedDays, decimal UsedDays, decimal RemainingDays, decimal RemainingHours,
-    bool Expired);
+    bool Expired, decimal TransferredOutDays, bool IsTransfer);
 
 public record HolidayBalanceResponse(
     Guid EmployeeId, string EmployeeName, DateOnly AsOf, decimal DayLengthHours,

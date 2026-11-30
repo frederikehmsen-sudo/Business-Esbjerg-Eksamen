@@ -35,6 +35,7 @@ builder.Services.AddScoped<IWorkScheduleRepository, WorkScheduleRepository>();
 builder.Services.AddScoped<IHolidayRuleSetRepository, HolidayRuleSetRepository>();
 builder.Services.AddScoped<ICalendarDayOffRepository, CalendarDayOffRepository>();
 builder.Services.AddScoped<IHolidayRequestRepository, HolidayRequestRepository>();
+builder.Services.AddScoped<IHolidayTransferRepository, HolidayTransferRepository>();
 builder.Services.ConfigureDomainServices(jwtSecret);
 
 var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
