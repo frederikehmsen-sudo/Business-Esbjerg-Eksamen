@@ -181,14 +181,16 @@ export function Badge({
                           tone = "muted",
                           children,
                       }: {
-    tone?: "success" | "muted";
+    tone?: "success" | "danger" | "muted";
     children: ReactNode;
 }) {
     return (
         <span
             className={cx(
                 "inline-block rounded-md border px-2 py-0.5 text-xs font-semibold",
-                tone === "success" ? "border-success/40 bg-success/10 text-success" : "border-line text-white/60",
+                tone === "success" && "border-success/40 bg-success/10 text-success",
+                tone === "danger" && "border-danger/40 bg-danger/10 text-danger",
+                tone === "muted" && "border-line text-white/60",
             )}
         >
             {children}

@@ -38,3 +38,20 @@ export function dayOffTypeLabel(type?: string | null): string {
     if (type === "CompanyDayOff") return "Company day off";
     return type ?? "—";
 }
+
+export function accountLabel(account?: string | null): string {
+    if (account === "Weeks1To5") return "Weeks 1–5";
+    if (account === "Week6") return "Week 6";
+    return account ?? "—";
+}
+
+export function statusLabel(status?: string | null): string {
+    if (status === "CancellationRequested") return "Cancellation requested";
+    return status ?? "—";
+}
+
+/** "2026-12-01T10:48:51Z" -> "01.12.2026 11.48" */
+export function formatDateTime(iso?: string | null): string {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleString("da-DK", { dateStyle: "short", timeStyle: "short" });
+}

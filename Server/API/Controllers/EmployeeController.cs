@@ -7,9 +7,10 @@ namespace API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")]
+[Authorize]
 public class EmployeeController(IEmployeeService employeeService) : ControllerBase
 {
+    [Authorize(Roles = "Admin,Accountant")]
     [HttpGet]
     [ProducesResponseType(typeof(List<EmployeeResponse>), StatusCodes.Status200OK)]
     public List<EmployeeResponse> GetAll([FromQuery] bool includeFormer = false)
@@ -17,6 +18,7 @@ public class EmployeeController(IEmployeeService employeeService) : ControllerBa
         return employeeService.GetAll(includeFormer);
     }
 
+    [Authorize(Roles = "Admin,Accountant")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(EmployeeResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(string), StatusCodes.Status404NotFound)]
@@ -26,6 +28,7 @@ public class EmployeeController(IEmployeeService employeeService) : ControllerBa
         catch (KeyNotFoundException e) { return NotFound(e.Message); }
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     [ProducesResponseType(typeof(EmployeeResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest)]
@@ -41,6 +44,7 @@ public class EmployeeController(IEmployeeService employeeService) : ControllerBa
         catch (ArgumentException e) { return BadRequest(e.Message); }
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:guid}")]
     [ProducesResponseType(typeof(EmployeeResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest)]
@@ -54,6 +58,7 @@ public class EmployeeController(IEmployeeService employeeService) : ControllerBa
         catch (ArgumentException e) { return BadRequest(e.Message); }
     }
     
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest)]
@@ -71,6 +76,7 @@ public class EmployeeController(IEmployeeService employeeService) : ControllerBa
         catch (ArgumentException e) { return BadRequest(e.Message); }
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("{id:guid}/reset-password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest)]

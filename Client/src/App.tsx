@@ -16,6 +16,9 @@ import CalendarPage from "./pages/admin/CalendarPage";
 import NewEmployeePage from "./pages/admin/NewEmployeePage";
 import NewRuleSetPage from "./pages/admin/NewRuleSetPage";
 import AccountantLayout from "./pages/accountant/AccountantLayout";
+import RequestsPage from "./pages/accountant/RequestsPage";
+import AccountantEmployeesPage from "./pages/accountant/AccountantEmployeesPage";
+import AccountantEmployeeDetailPage from "./pages/accountant/AccountantEmployeeDetailPage";
 
 
 const homeFor = (role: string | null) => {
@@ -125,9 +128,9 @@ export function App() {
                 element={<RequireRole role="Accountant"><AccountantLayout /></RequireRole>}
             >
                 <Route index element={<Navigate to="requests" replace />} />
-                <Route path="requests" element={<h1>Requests</h1>} />
-                <Route path="employees" element={<h1>Employees</h1>} />
-                <Route path="employees/:id" element={<h1>Employee</h1>} />
+                <Route path="requests" element={<RequestsPage />} />
+                <Route path="employees" element={<AccountantEmployeesPage />} />
+                <Route path="employees/:id" element={<AccountantEmployeeDetailPage />} />
                 <Route path="calendar" element={<h1>Calendar</h1>} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

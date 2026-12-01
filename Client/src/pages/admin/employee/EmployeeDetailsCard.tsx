@@ -3,6 +3,7 @@ import { api } from "@/api/client";
 import { EmploymentType, type EmployeeResponse } from "@/api/Api";
 import { getErrorMessage } from "@/api/errors";
 import { Alert, Button, Card, Input, Select } from "@/components/ui";
+import { EmployeeSchedulesCard } from "@/components/EmployeeSchedulesCard";
 
 export function EmployeeDetailsCard({
                                         employee,
