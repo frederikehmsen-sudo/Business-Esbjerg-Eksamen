@@ -16,4 +16,9 @@ public class AppDatabase : DataConnection
   public ITable<Employee> Employees => this.GetTable<Employee>();
   
   public ITable<WorkSchedule> WorkSchedules => this.GetTable<WorkSchedule>();
+  
+  public ITable<HolidayRequest> HolidayRequests => this.GetTable<HolidayRequest>();
+  public ITable<HolidayRequestEvent> HolidayRequestEvents => this.GetTable<HolidayRequestEvent>();
+  public ITable<HolidayTransfer> HolidayTransfers => this.GetTable<HolidayTransfer>();
+  public ITable<HolidayTransferEvent> HolidayTransferEvents => this.GetTable<HolidayTransferEvent>();
 }
