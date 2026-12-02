@@ -1,6 +1,6 @@
 ﻿import { Fragment, useState } from "react";
 import type { HolidayRuleSetResponse, HolidayTransferResponse } from "@/api/Api";
-import { Button } from "@/components/ui";
+import { Button, ConfirmButton } from "@/components/ui";
 import { HolidayStatusBadge } from "@/components/HolidayStatusBadge";
 import { StatusHistory } from "@/components/StatusHistory";
 import { accountLabel, formatDate, formatDays } from "@/lib/format";
@@ -9,10 +9,13 @@ import { periodDates } from "@/lib/holidayRules";
 export function HolidayTransfersTable({
                                           transfers,
                                           rules,
+                                          onCancel,
                                       }: {
     transfers: HolidayTransferResponse[];
     /** The rule set in force. Used to show the whole earning period and the deadline. */
     rules?: HolidayRuleSetResponse | null;
+    /** Only given on the employee's own page. Pending transfers get a cancel button. */
+    onCancel?: (transfer: HolidayTransferResponse) => Promise<void>;
 }) {
     const [openId, setOpenId] = useState<string | null>(null);
     const sorted = [...transfers].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
@@ -50,9 +53,14 @@ export function HolidayTransfersTable({
                                 <td className="py-3 pr-4"><HolidayStatusBadge status={t.status} /></td>
                                 <td className="py-3 pr-4 text-white/80">{t.comment || "—"}</td>
                                 <td className="py-3 text-right">
-                                    <Button variant="secondary" size="sm" onClick={() => setOpenId(openId === t.id ? null : t.id!)}>
-                                        {openId === t.id ? "Hide history" : "History"}
-                                    </Button>
+                                    <div className="inline-flex flex-wrap justify-end gap-2">
+                                        {onCancel && t.status === "Pending" && (
+                                            <ConfirmButton label="Cancel" confirmLabel="Yes, cancel" onConfirm={() => onCancel(t)} />
+                                        )}
+                                        <Button variant="secondary" size="sm" onClick={() => setOpenId(openId === t.id ? null : t.id!)}>
+                                            {openId === t.id ? "Hide history" : "History"}
+                                        </Button>
+                                    </div>
                                 </td>
                             </tr>
                             {openId === t.id && (

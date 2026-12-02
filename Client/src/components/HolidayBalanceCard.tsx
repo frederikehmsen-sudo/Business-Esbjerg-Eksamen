@@ -79,8 +79,8 @@ export function HolidayBalanceCard({
                                     <td className="py-2 pr-4">{accountLabel(p.account)}</td>
                                     <td className="py-2 pr-4 tabular-nums">{formatDate(p.earningFrom)} – {formatDate(p.earningTo)}</td>
                                     <td className="py-2 pr-4 tabular-nums">{formatDate(p.usableFrom)} – {formatDate(p.usableTo)}</td>
-                                    <td className="py-2 pr-4 text-right tabular-nums">{formatHours((p.earnedDays ?? 0) * dayLength)}</td>
-                                    <td className="py-2 pr-4 text-right tabular-nums">{formatHours((p.usedDays ?? 0) * dayLength)}</td>
+                                    <td className="py-2 pr-4 text-right tabular-nums">{formatHours(p.earnedHours)}</td>
+                                    <td className="py-2 pr-4 text-right tabular-nums">{formatHours(p.usedHours)}</td>
                                     <td className="py-2 pr-4 text-right tabular-nums">
                                         <div className={cx("font-semibold", remainingHours < 0 && "text-danger")}>
                                             {formatHours(remainingHours)}

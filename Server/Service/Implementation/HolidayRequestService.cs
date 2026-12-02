@@ -343,7 +343,9 @@ public class HolidayRequestService(
                 Round(p.EarnedDays), Round(p.UsedDays), Round(p.RemainingDays), p.RemainingHours,
                 Expired: b.AsOf > p.UsableTo,
                 TransferredOutDays: Round(p.TransferredOutDays),
-                IsTransfer: p.IsTransfer)).ToList());
+                IsTransfer: p.IsTransfer,
+                EarnedHours: HolidayBalanceCalculator.RoundHours(p.EarnedDays * b.DayLengthHours),
+                UsedHours: HolidayBalanceCalculator.RoundHours(p.UsedDays * b.DayLengthHours))).ToList());
     }
 
     private List<HolidayTransfer> ApprovedTransfers(Guid employeeId) =>
