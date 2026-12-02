@@ -348,6 +348,10 @@ export interface HolidayPeriodResponse {
   /** @format double */
   transferredOutDays?: number;
   isTransfer?: boolean;
+  /** @format double */
+  earnedHours?: number;
+  /** @format double */
+  usedHours?: number;
 }
 
 export interface HolidayRequestEventResponse {

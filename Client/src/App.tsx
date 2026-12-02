@@ -20,6 +20,11 @@ import RequestsPage from "./pages/accountant/RequestsPage";
 import AccountantEmployeesPage from "./pages/accountant/AccountantEmployeesPage";
 import AccountantEmployeeDetailPage from "./pages/accountant/AccountantEmployeeDetailPage";
 import AccountantCalendarPage from "./pages/accountant/AccountantCalendarPage";
+import EmployeeLayout from "./pages/employee/EmployeeLayout";
+import MyHolidayPage from "./pages/employee/MyHolidayPage";
+import RequestHolidayPage from "./pages/employee/RequestHolidayPage";
+import TransferPage from "./pages/employee/TransferPage";
+import EmployeeCalendarPage from "./pages/employee/EmployeeCalenderPage";
 
 
 const homeFor = (role: string | null) => {
@@ -96,7 +101,7 @@ function LoginPage() {
                 {sessionExpired && !error && (
                     <p className="login-error" role="alert">Your session has expired. Please log in again.</p>
                 )}
-                
+
                 {error && <p className="login-error" role="alert">{error}</p>}
 
                 <button className="send-button" type="submit" disabled={isLoading}>
@@ -113,8 +118,14 @@ export function App() {
             <Route path="/" element={<LoginPage />} />
             <Route
                 path="/employee"
-                element={<RequireRole role="Employee"><h1>Employee</h1></RequireRole>}
-            />
+                element={<RequireRole role="Employee"><EmployeeLayout /></RequireRole>}
+            >
+                <Route index element={<Navigate to="holiday" replace />} />
+                <Route path="holiday" element={<MyHolidayPage />} />
+                <Route path="request" element={<RequestHolidayPage />} />
+                <Route path="transfer" element={<TransferPage />} />
+                <Route path="calendar" element={<EmployeeCalendarPage />} />
+            </Route>
             <Route
                 path="/admin"
                 element={<RequireRole role="Admin"><AdminLayout /></RequireRole>}
