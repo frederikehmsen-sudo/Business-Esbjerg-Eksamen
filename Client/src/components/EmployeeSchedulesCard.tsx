@@ -1,6 +1,6 @@
 ﻿import { useState, type FormEvent } from "react";
 import { api } from "@/api/client";
-import type { EmployeeResponse, WorkScheduleResponse } from "@/api/Api";
+import type { EmployeeResponse, HolidayRequestResponse, WorkScheduleResponse } from "@/api/Api";
 import { getErrorMessage } from "@/api/errors";
 import { Alert, Badge, Button, Card, Input } from "@/components/ui";
 import {
@@ -11,7 +11,10 @@ import {
     weekFromSchedule,
     weekdays,
 } from "@/components/WeeklyScheduleFields";
-import { addDays, formatDate, formatTime, todayIso } from "@/lib/format";
+import { addDays, formatDate, formatHours, formatTime, statusLabel, todayIso } from "@/lib/format";
+
+// Holiday that is booked or waiting for a decision. Its hours will be recalculated with the new schedule.
+const OPEN_STATUSES = new Set(["Pending", "Approved", "CancellationRequested"]);
 
 function PeriodBadge({ schedule }: { schedule: WorkScheduleResponse }) {
     const today = todayIso();
@@ -24,17 +27,23 @@ export function EmployeeSchedulesCard({
                                           employee,
                                           schedules,
                                           onChanged,
+                                          requests,
                                       }: {
     employee: EmployeeResponse;
     schedules: WorkScheduleResponse[];
     onChanged: () => Promise<void>;
+    /** The employee's holiday requests. When given, we warn about holiday after the new schedule's start. */
+    requests?: HolidayRequestResponse[];
 }) {
+    const today = todayIso();
     const sorted = [...schedules].sort((a, b) => (b.validFrom ?? "").localeCompare(a.validFrom ?? ""));
     const latest = sorted[0];
     const canAdd = employee.endDate == null;
 
-    // The backend requires a new period to start after the latest one
-    const minValidFrom = latest?.validFrom ? addDays(latest.validFrom, 1) : (employee.startDate ?? todayIso());
+    // The backend requires a new period to start after the latest one, and never in the past:
+    // a schedule change must not re-price holiday that has already been taken (full, unchanged history).
+    const afterLatest = latest?.validFrom ? addDays(latest.validFrom, 1) : (employee.startDate ?? today);
+    const minValidFrom = latest && today > afterLatest ? today : afterLatest;
 
     const [adding, setAdding] = useState(false);
     const [validFrom, setValidFrom] = useState("");
@@ -43,9 +52,12 @@ export function EmployeeSchedulesCard({
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
+    const affected = (requests ?? [])
+        .filter(r => OPEN_STATUSES.has(r.status ?? "") && validFrom && (r.endDate ?? "") >= validFrom)
+        .sort((a, b) => (a.startDate ?? "").localeCompare(b.startDate ?? ""));
+
     function startAdding() {
-        const today = todayIso();
-        setValidFrom(today > minValidFrom ? today : minValidFrom);
+        setValidFrom(minValidFrom);
         setWeek(weekFromSchedule(latest));
         setError("");
         setSuccess("");
@@ -55,6 +67,11 @@ export function EmployeeSchedulesCard({
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (saving) return;
+
+        if (validFrom < minValidFrom) {
+            setError(`The new schedule can start on ${formatDate(minValidFrom)} at the earliest.`);
+            return;
+        }
 
         const weekError = validateWeek(week);
         if (weekError) {
@@ -151,7 +168,11 @@ export function EmployeeSchedulesCard({
                             label="Valid from"
                             type="date"
                             min={minValidFrom}
-                            hint={latest ? "The current period ends the day before." : undefined}
+                            hint={
+                                latest
+                                    ? "Cannot be in the past. The current period ends the day before."
+                                    : undefined
+                            }
                             value={validFrom}
                             onChange={e => setValidFrom(e.target.value)}
                             disabled={saving}
@@ -159,6 +180,28 @@ export function EmployeeSchedulesCard({
                         />
                     </div>
                     <WeeklyScheduleFields value={week} onChange={setWeek} disabled={saving} />
+
+                    {affected.length > 0 && (
+                        <div className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
+                            <p className="font-semibold">
+                                {affected.length} holiday request{affected.length === 1 ? "" : "s"} fall on or after{" "}
+                                {formatDate(validFrom)}.
+                            </p>
+                            <p className="mt-1 text-danger/90">
+                                Their cost will be recalculated with the new day lengths. The remaining balance keeps the
+                                same number of days. Check that the employee still works on those days.
+                            </p>
+                            <ul className="mt-2 list-disc pl-5">
+                                {affected.map(r => (
+                                    <li key={r.id} className="tabular-nums">
+                                        {formatDate(r.startDate)} – {formatDate(r.endDate)} · {statusLabel(r.status)} ·
+                                        booked as {formatHours(r.hours)}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
                     <Alert>{error}</Alert>
                     <div className="flex justify-end gap-2">
                         <Button variant="secondary" onClick={() => setAdding(false)} disabled={saving}>

@@ -1,17 +1,19 @@
 import {
     createContext,
     useContext,
+    useEffect,
     useState,
     type ReactNode,
 } from "react";
 import type { LoginRequest } from "../models/login-request";
 import type { LoginResponse } from "../models/login-response";
-import {API_URL} from "@/config.ts";
-import { api } from "@/api/client";
+import { API_URL } from "@/config.ts";
+import { api, UNAUTHORIZED_EVENT } from "@/api/client";
 
 interface AuthContextValue {
     token: string | null;
     role: string | null;
+    sessionExpired: boolean;
     login: (request: LoginRequest) => Promise<string>;
     logout: () => void;
 }
@@ -25,12 +27,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [role, setRole] = useState<string | null>(() =>
         sessionStorage.getItem("role"),
     );
+    const [sessionExpired, setSessionExpired] = useState(false);
+
+    // When any API call returns 401, log out. RequireRole then sends the user to the login page.
+    useEffect(() => {
+        function handleUnauthorized() {
+            if (!sessionStorage.getItem("token")) return; // already logged out
+            logout();
+            setSessionExpired(true);
+        }
+        window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+        return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    }, []);
+
 
     async function login(request: LoginRequest) {
         let response: Response;
 
         try {
-            response = await fetch(`${API_URL}/login` , {
+            response = await fetch(`${API_URL}/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(request),
@@ -58,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         api.setSecurityData(data.token);
         setToken(data.token);
         setRole(data.role);
+        setSessionExpired(false);
         return data.role;
     }
 
@@ -70,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     return (
-        <AuthContext.Provider value={{ token, role, login, logout }}>
+        <AuthContext.Provider value={{ token, role, sessionExpired, login, logout }}>
             {children}
         </AuthContext.Provider>
     );

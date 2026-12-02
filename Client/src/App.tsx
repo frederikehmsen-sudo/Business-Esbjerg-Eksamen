@@ -15,6 +15,11 @@ import RulesPage from "./pages/admin/RulesPage";
 import CalendarPage from "./pages/admin/CalendarPage";
 import NewEmployeePage from "./pages/admin/NewEmployeePage";
 import NewRuleSetPage from "./pages/admin/NewRuleSetPage";
+import AccountantLayout from "./pages/accountant/AccountantLayout";
+import RequestsPage from "./pages/accountant/RequestsPage";
+import AccountantEmployeesPage from "./pages/accountant/AccountantEmployeesPage";
+import AccountantEmployeeDetailPage from "./pages/accountant/AccountantEmployeeDetailPage";
+import AccountantCalendarPage from "./pages/accountant/AccountantCalendarPage";
 
 
 const homeFor = (role: string | null) => {
@@ -25,7 +30,7 @@ const homeFor = (role: string | null) => {
 };
 
 function LoginPage() {
-    const { token, role, login } = useAuth();
+    const { token, role, sessionExpired, login } = useAuth();
     const navigate = useNavigate();
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
@@ -88,7 +93,10 @@ function LoginPage() {
                     disabled={isLoading}
                     required
                 />
-
+                {sessionExpired && !error && (
+                    <p className="login-error" role="alert">Your session has expired. Please log in again.</p>
+                )}
+                
                 {error && <p className="login-error" role="alert">{error}</p>}
 
                 <button className="send-button" type="submit" disabled={isLoading}>
@@ -121,8 +129,14 @@ export function App() {
             </Route>
             <Route
                 path="/accountant"
-                element={<RequireRole role="Accountant"><h1>Accountant</h1></RequireRole>}
-            />
+                element={<RequireRole role="Accountant"><AccountantLayout /></RequireRole>}
+            >
+                <Route index element={<Navigate to="requests" replace />} />
+                <Route path="requests" element={<RequestsPage />} />
+                <Route path="employees" element={<AccountantEmployeesPage />} />
+                <Route path="employees/:id" element={<AccountantEmployeeDetailPage />} />
+                <Route path="calendar" element={<AccountantCalendarPage />} />
+            </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
     );

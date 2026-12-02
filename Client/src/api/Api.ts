@@ -20,6 +20,12 @@ export enum RequestUnit {
   WholeDays = "WholeDays",
 }
 
+/** @format int32 */
+export enum HolidayAccount {
+  Value0 = 0,
+  Value1 = 1,
+}
+
 export enum EmploymentType {
   PartTime = "PartTime",
   FullTime = "FullTime",
@@ -30,6 +36,13 @@ export enum DayOffType {
   CompanyDayOff = "CompanyDayOff",
 }
 
+export interface AccountBalanceResponse {
+  /** @format double */
+  availableDays?: number;
+  /** @format double */
+  availableHours?: number;
+}
+
 export interface CalendarDayOffResponse {
   /** @format uuid */
   id?: string;
@@ -37,6 +50,19 @@ export interface CalendarDayOffResponse {
   date?: string;
   name?: string | null;
   type?: string | null;
+}
+
+export interface CalendarEntryResponse {
+  /** @format uuid */
+  requestId?: string;
+  /** @format uuid */
+  employeeId?: string;
+  employeeName?: string | null;
+  /** @format date */
+  startDate?: string;
+  /** @format date */
+  endDate?: string;
+  status?: string | null;
 }
 
 export interface CreateCalendarDayOffRequest {
@@ -71,6 +97,15 @@ export interface CreateEmployeeRequest {
    */
   initialPassword: string;
   workSchedule: WeeklyHoursRequest;
+}
+
+export interface CreateHolidayRequestRequest {
+  /** @format date */
+  startDate?: string | null;
+  /** @format date */
+  endDate?: string | null;
+  account?: HolidayAccount;
+  comment?: string | null;
 }
 
 export interface CreateHolidayRuleSetRequest {
@@ -205,6 +240,15 @@ export interface CreateHolidayRuleSetRequest {
   requestUnit?: RequestUnit;
 }
 
+export interface CreateHolidayTransferRequest {
+  account?: HolidayAccount;
+  /** @format date */
+  fromEarningFrom?: string | null;
+  /** @format double */
+  days?: number | null;
+  comment?: string | null;
+}
+
 export interface CreateUserRequest {
   /**
    * @minLength 3
@@ -256,6 +300,95 @@ export interface EmployeeResponse {
   endDate?: string | null;
   employmentType?: string | null;
   isActive?: boolean;
+}
+
+export interface HolidayBalanceResponse {
+  /** @format uuid */
+  employeeId?: string;
+  employeeName?: string | null;
+  /** @format date */
+  asOf?: string;
+  /** @format double */
+  dayLengthHours?: number;
+  weeks1To5?: AccountBalanceResponse;
+  week6?: AccountBalanceResponse;
+  periods?: HolidayPeriodResponse[] | null;
+}
+
+export interface HolidayDayCostResponse {
+  /** @format date */
+  date?: string;
+  /** @format double */
+  hours?: number;
+}
+
+export interface HolidayDecisionRequest {
+  note?: string | null;
+}
+
+export interface HolidayPeriodResponse {
+  account?: string | null;
+  /** @format date */
+  earningFrom?: string;
+  /** @format date */
+  earningTo?: string;
+  /** @format date */
+  usableFrom?: string;
+  /** @format date */
+  usableTo?: string;
+  /** @format double */
+  earnedDays?: number;
+  /** @format double */
+  usedDays?: number;
+  /** @format double */
+  remainingDays?: number;
+  /** @format double */
+  remainingHours?: number;
+  expired?: boolean;
+  /** @format double */
+  transferredOutDays?: number;
+  isTransfer?: boolean;
+}
+
+export interface HolidayRequestEventResponse {
+  status?: string | null;
+  /** @format uuid */
+  changedByUserId?: string;
+  /** @format date-time */
+  changedAt?: string;
+  note?: string | null;
+}
+
+export interface HolidayRequestPreviewResponse {
+  /** @format date */
+  startDate?: string;
+  /** @format date */
+  endDate?: string;
+  account?: string | null;
+  days?: HolidayDayCostResponse[] | null;
+  /** @format double */
+  totalHours?: number;
+}
+
+export interface HolidayRequestResponse {
+  /** @format uuid */
+  id?: string;
+  /** @format uuid */
+  employeeId?: string;
+  employeeName?: string | null;
+  account?: string | null;
+  /** @format date */
+  startDate?: string;
+  /** @format date */
+  endDate?: string;
+  /** @format int32 */
+  workingDays?: number;
+  /** @format double */
+  hours?: number;
+  status?: string | null;
+  comment?: string | null;
+  /** @format date-time */
+  createdAt?: string;
 }
 
 export interface HolidayRuleSetResponse {
@@ -310,6 +443,23 @@ export interface HolidayRuleSetResponse {
   /** @format int32 */
   debtClearedByMonth?: number;
   requestUnit?: string | null;
+}
+
+export interface HolidayTransferResponse {
+  /** @format uuid */
+  id?: string;
+  /** @format uuid */
+  employeeId?: string;
+  employeeName?: string | null;
+  account?: string | null;
+  /** @format date */
+  fromEarningFrom?: string;
+  /** @format double */
+  days?: number;
+  status?: string | null;
+  comment?: string | null;
+  /** @format date-time */
+  createdAt?: string;
 }
 
 export interface LoginRequest {
@@ -906,6 +1056,265 @@ export class Api<
     /**
      * No description
      *
+     * @tags HolidayRequest
+     * @name HolidayRequestPreviewCreate
+     * @request POST:/api/HolidayRequest/preview
+     * @secure
+     */
+    holidayRequestPreviewCreate: (
+      data: CreateHolidayRequestRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayRequestPreviewResponse, any>({
+        path: `/api/HolidayRequest/preview`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestCreate
+     * @request POST:/api/HolidayRequest
+     * @secure
+     */
+    holidayRequestCreate: (
+      data: CreateHolidayRequestRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayRequestResponse, any>({
+        path: `/api/HolidayRequest`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestMeList
+     * @request GET:/api/HolidayRequest/me
+     * @secure
+     */
+    holidayRequestMeList: (params: RequestParams = {}) =>
+      this.request<HolidayRequestResponse[], any>({
+        path: `/api/HolidayRequest/me`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestCancelCreate
+     * @request POST:/api/HolidayRequest/{id}/cancel
+     * @secure
+     */
+    holidayRequestCancelCreate: (
+      id: string,
+      data: HolidayDecisionRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayRequestResponse, any>({
+        path: `/api/HolidayRequest/${id}/cancel`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestBalanceMeList
+     * @request GET:/api/HolidayRequest/balance/me
+     * @secure
+     */
+    holidayRequestBalanceMeList: (
+      query?: {
+        /** @format date */
+        date?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayBalanceResponse, any>({
+        path: `/api/HolidayRequest/balance/me`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestPendingList
+     * @request GET:/api/HolidayRequest/pending
+     * @secure
+     */
+    holidayRequestPendingList: (params: RequestParams = {}) =>
+      this.request<HolidayRequestResponse[], any>({
+        path: `/api/HolidayRequest/pending`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestApproveCreate
+     * @request POST:/api/HolidayRequest/{id}/approve
+     * @secure
+     */
+    holidayRequestApproveCreate: (
+      id: string,
+      data: HolidayDecisionRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayRequestResponse, any>({
+        path: `/api/HolidayRequest/${id}/approve`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestDeclineCreate
+     * @request POST:/api/HolidayRequest/{id}/decline
+     * @secure
+     */
+    holidayRequestDeclineCreate: (
+      id: string,
+      data: HolidayDecisionRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayRequestResponse, any>({
+        path: `/api/HolidayRequest/${id}/decline`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestEmployeeDetail
+     * @request GET:/api/HolidayRequest/employee/{employeeId}
+     * @secure
+     */
+    holidayRequestEmployeeDetail: (
+      employeeId: string,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayRequestResponse[], any>({
+        path: `/api/HolidayRequest/employee/${employeeId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestBalanceEmployeeDetail
+     * @request GET:/api/HolidayRequest/balance/employee/{employeeId}
+     * @secure
+     */
+    holidayRequestBalanceEmployeeDetail: (
+      employeeId: string,
+      query?: {
+        /** @format date */
+        date?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayBalanceResponse, any>({
+        path: `/api/HolidayRequest/balance/employee/${employeeId}`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestHistoryList
+     * @request GET:/api/HolidayRequest/{id}/history
+     * @secure
+     */
+    holidayRequestHistoryList: (id: string, params: RequestParams = {}) =>
+      this.request<HolidayRequestEventResponse[], any>({
+        path: `/api/HolidayRequest/${id}/history`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestCalendarList
+     * @request GET:/api/HolidayRequest/calendar
+     * @secure
+     */
+    holidayRequestCalendarList: (
+      query?: {
+        /** @format date */
+        from?: string;
+        /** @format date */
+        to?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<CalendarEntryResponse[], any>({
+        path: `/api/HolidayRequest/calendar`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
      * @tags HolidayRuleSet
      * @name HolidayRuleSetList
      * @request GET:/api/HolidayRuleSet
@@ -977,6 +1386,168 @@ export class Api<
     holidayRuleSetPresetsList: (params: RequestParams = {}) =>
       this.request<CreateHolidayRuleSetRequest[], any>({
         path: `/api/HolidayRuleSet/presets`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferCreate
+     * @request POST:/api/HolidayTransfer
+     * @secure
+     */
+    holidayTransferCreate: (
+      data: CreateHolidayTransferRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayTransferResponse, any>({
+        path: `/api/HolidayTransfer`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferMeList
+     * @request GET:/api/HolidayTransfer/me
+     * @secure
+     */
+    holidayTransferMeList: (params: RequestParams = {}) =>
+      this.request<HolidayTransferResponse[], any>({
+        path: `/api/HolidayTransfer/me`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferCancelCreate
+     * @request POST:/api/HolidayTransfer/{id}/cancel
+     * @secure
+     */
+    holidayTransferCancelCreate: (
+      id: string,
+      data: HolidayDecisionRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayTransferResponse, any>({
+        path: `/api/HolidayTransfer/${id}/cancel`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferPendingList
+     * @request GET:/api/HolidayTransfer/pending
+     * @secure
+     */
+    holidayTransferPendingList: (params: RequestParams = {}) =>
+      this.request<HolidayTransferResponse[], any>({
+        path: `/api/HolidayTransfer/pending`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferApproveCreate
+     * @request POST:/api/HolidayTransfer/{id}/approve
+     * @secure
+     */
+    holidayTransferApproveCreate: (
+      id: string,
+      data: HolidayDecisionRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayTransferResponse, any>({
+        path: `/api/HolidayTransfer/${id}/approve`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferDeclineCreate
+     * @request POST:/api/HolidayTransfer/{id}/decline
+     * @secure
+     */
+    holidayTransferDeclineCreate: (
+      id: string,
+      data: HolidayDecisionRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayTransferResponse, any>({
+        path: `/api/HolidayTransfer/${id}/decline`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferEmployeeDetail
+     * @request GET:/api/HolidayTransfer/employee/{employeeId}
+     * @secure
+     */
+    holidayTransferEmployeeDetail: (
+      employeeId: string,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayTransferResponse[], any>({
+        path: `/api/HolidayTransfer/employee/${employeeId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayTransfer
+     * @name HolidayTransferHistoryList
+     * @request GET:/api/HolidayTransfer/{id}/history
+     * @secure
+     */
+    holidayTransferHistoryList: (id: string, params: RequestParams = {}) =>
+      this.request<HolidayRequestEventResponse[], any>({
+        path: `/api/HolidayTransfer/${id}/history`,
         method: "GET",
         secure: true,
         format: "json",
@@ -1070,7 +1641,7 @@ export class Api<
       employeeId: string,
       params: RequestParams = {},
     ) =>
-      this.request<WorkScheduleResponse[], string>({
+      this.request<WorkScheduleResponse[], any>({
         path: `/api/WorkSchedule/employee/${employeeId}`,
         method: "GET",
         secure: true,
@@ -1091,7 +1662,7 @@ export class Api<
       data: CreateWorkScheduleRequest,
       params: RequestParams = {},
     ) =>
-      this.request<WorkScheduleResponse, string>({
+      this.request<WorkScheduleResponse, any>({
         path: `/api/WorkSchedule/employee/${employeeId}`,
         method: "POST",
         body: data,
@@ -1110,7 +1681,7 @@ export class Api<
      * @secure
      */
     workScheduleMeList: (params: RequestParams = {}) =>
-      this.request<WorkScheduleResponse[], string>({
+      this.request<WorkScheduleResponse[], any>({
         path: `/api/WorkSchedule/me`,
         method: "GET",
         secure: true,

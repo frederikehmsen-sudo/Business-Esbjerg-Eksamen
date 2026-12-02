@@ -6,7 +6,7 @@ import { getErrorMessage } from "@/api/errors";
 import { Alert, PageHeader } from "@/components/ui";
 import { EmployeeStatusBadge } from "@/components/EmployeeStatusBadge";
 import { employmentTypeLabel, formatDate } from "@/lib/format";
-import { EmployeeSchedulesCard } from "./employee/EmployeeSchedulesCard";
+import { EmployeeSchedulesCard } from "@/components/EmployeeSchedulesCard";
 import { EmployeeDetailsCard } from "./employee/EmployeeDetailsCard";
 import { ResetPasswordCard } from "./employee/ResetPasswordCard";
 import { EndEmploymentCard } from "./employee/EndEmploymentCard";

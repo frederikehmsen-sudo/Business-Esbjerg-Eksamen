@@ -6,12 +6,15 @@ namespace Service.Implementation;
 
 public class WorkScheduleService(
     IWorkScheduleRepository workScheduleRepository,
-    IEmployeeRepository employeeRepository) : IWorkScheduleService
+    IEmployeeRepository employeeRepository,
+    TimeProvider timeProvider) : IWorkScheduleService
 {
+    private DateOnly Today => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+
     public List<WorkScheduleResponse> GetForEmployee(Role actorRole, Guid actorId, Guid employeeId)
     {
         var employee = GetEmployee(employeeId);
-        
+
         if (actorRole == Role.Employee && employee.UserId != actorId)
             throw new UnauthorizedAccessException("You can only see your own work schedule.");
 
@@ -49,7 +52,13 @@ public class WorkScheduleService(
         if (current is not null && request.ValidFrom <= current.ValidFrom)
             throw new ArgumentException(
                 $"ValidFrom must be after the current schedule's ValidFrom ({current.ValidFrom:yyyy-MM-dd}).");
-        
+
+        // Balances are recalculated from the schedule history. A change that starts in the past would
+        // re-price holiday that has already been taken, so history must stay as it was.
+        if (current is not null && request.ValidFrom < Today)
+            throw new ArgumentException(
+                $"A schedule change cannot start in the past. Earliest possible start: {Today:yyyy-MM-dd}.");
+
         if (current is not null)
             current.ValidTo = request.ValidFrom.AddDays(-1);
 
