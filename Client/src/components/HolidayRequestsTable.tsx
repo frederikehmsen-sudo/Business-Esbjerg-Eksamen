@@ -3,7 +3,7 @@ import type { HolidayRequestResponse } from "@/api/Api";
 import { Button } from "@/components/ui";
 import { HolidayStatusBadge } from "@/components/HolidayStatusBadge";
 import { StatusHistory } from "@/components/StatusHistory";
-import { accountLabel, formatDate } from "@/lib/format";
+import { accountLabel, formatDate, formatHours } from "@/lib/format";
 
 export function HolidayRequestsTable({ requests }: { requests: HolidayRequestResponse[] }) {
     const [openId, setOpenId] = useState<string | null>(null);
@@ -17,7 +17,8 @@ export function HolidayRequestsTable({ requests }: { requests: HolidayRequestRes
                 <thead>
                 <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-brand-hover">
                     <th className="py-2 pr-4 font-semibold">Period</th>
-                    <th className="py-2 pr-4 font-semibold">Days</th>
+                    <th className="py-2 pr-4 text-right font-semibold">Hours</th>
+                    <th className="py-2 pr-4 text-right font-semibold">Days</th>
                     <th className="py-2 pr-4 font-semibold">Account</th>
                     <th className="py-2 pr-4 font-semibold">Status</th>
                     <th className="py-2 pr-4 font-semibold">Comment</th>
@@ -29,7 +30,8 @@ export function HolidayRequestsTable({ requests }: { requests: HolidayRequestRes
                     <Fragment key={r.id}>
                         <tr className="border-b border-line/60">
                             <td className="py-3 pr-4 tabular-nums">{formatDate(r.startDate)} – {formatDate(r.endDate)}</td>
-                            <td className="py-3 pr-4 tabular-nums">{r.workingDays}</td>
+                            <td className="py-3 pr-4 text-right font-semibold tabular-nums">{formatHours(r.hours)}</td>
+                            <td className="py-3 pr-4 text-right tabular-nums text-white/70">{r.workingDays}</td>
                             <td className="py-3 pr-4">{accountLabel(r.account)}</td>
                             <td className="py-3 pr-4"><HolidayStatusBadge status={r.status} /></td>
                             <td className="py-3 pr-4 text-white/80">{r.comment || "—"}</td>
@@ -41,7 +43,7 @@ export function HolidayRequestsTable({ requests }: { requests: HolidayRequestRes
                         </tr>
                         {openId === r.id && (
                             <tr className="border-b border-line/60 bg-white/5">
-                                <td colSpan={6} className="px-4 py-3">
+                                <td colSpan={7} className="px-4 py-3">
                                     <StatusHistory kind="request" id={r.id!} />
                                 </td>
                             </tr>

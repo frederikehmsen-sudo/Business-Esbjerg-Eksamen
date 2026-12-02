@@ -1,4 +1,11 @@
-﻿import { RequestUnit, type CreateHolidayRuleSetRequest, type HolidayRuleSetResponse } from "@/api/Api";
+﻿import {
+    RequestUnit,
+    type CreateHolidayRuleSetRequest,
+    type HolidayBalanceResponse,
+    type HolidayPeriodResponse,
+    type HolidayRuleSetResponse,
+} from "@/api/Api";
+import { addDays, addMonths, daysBetween, monthEnd } from "@/lib/format";
 
 export const monthNames = [
     "January", "February", "March", "April", "May", "June",
@@ -142,4 +149,93 @@ export function toCreateRequest(
         }
     }
     return request;
+}
+
+// Holiday periods, expiry and transfer deadlines
+
+/** How close (in days) an expiry or deadline must be before we flag it. */
+export const WARN_WITHIN_DAYS = 90;
+
+export type PeriodDates = { earningTo: string; usableTo: string; transferDeadline: string };
+
+/**
+ * Same as HolidayTransferService.TransferDeadline in the backend:
+ * the end of the deadline month on or before the expiry date.
+ * Weeks 1–5 expiring 31-12-2026 -> 31-12-2026. Week 6 expiring 30-04-2027 -> 30-09-2026.
+ */
+export function transferDeadline(usableTo: string, deadlineMonth: number): string {
+    const year = Number(usableTo.slice(0, 4));
+    const deadline = monthEnd(year, deadlineMonth);
+    return deadline <= usableTo ? deadline : monthEnd(year - 1, deadlineMonth);
+}
+
+/** The earning period, expiry and transfer deadline for a holiday year, using the given rule set. */
+export function periodDates(rules: HolidayRuleSetResponse, account: string, earningFrom: string): PeriodDates {
+    const week6 = account === "Week6";
+    const earningLength = (week6 ? rules.week6EarningLengthMonths : rules.weeks1To5EarningLengthMonths) ?? 12;
+    const usageStart =
+        (week6 ? rules.week6UsageStartsMonthsAfterEarningStart : rules.weeks1To5UsageStartsMonthsAfterEarningStart) ?? 0;
+    const usageLength = (week6 ? rules.week6UsageLengthMonths : rules.weeks1To5UsageLengthMonths) ?? 12;
+    const deadlineMonth = (week6 ? rules.week6TransferDeadlineMonth : rules.weeks1To5TransferDeadlineMonth) ?? 12;
+
+    const earningTo = addDays(addMonths(earningFrom, earningLength), -1);
+    const usableTo = addDays(addMonths(earningFrom, usageStart + usageLength), -1);
+    return { earningTo, usableTo, transferDeadline: transferDeadline(usableTo, deadlineMonth) };
+}
+
+export type PeriodFlag = { label: string; tone: "danger" | "muted" | "success" };
+
+/**
+ * What accounting needs to know about one holiday period:
+ * expiring soon, transfer deadline coming up, or left unused at expiry (payroll must handle it).
+ */
+export function periodFlags(
+    period: HolidayPeriodResponse,
+    asOf: string,
+    rules?: HolidayRuleSetResponse | null,
+): PeriodFlag[] {
+    const flags: PeriodFlag[] = [];
+    const remaining = period.remainingDays ?? 0;
+    const usableTo = period.usableTo ?? "";
+
+    if (period.isTransfer) flags.push({ label: "Transferred", tone: "muted" });
+    if ((period.transferredOutDays ?? 0) > 0) flags.push({ label: "Partly transferred", tone: "muted" });
+
+    if (period.expired) {
+        flags.push(
+            remaining > 0.0001
+                ? { label: "Unused at expiry – payroll", tone: "danger" }
+                : { label: "Expired", tone: "muted" },
+        );
+        return flags;
+    }
+
+    if (remaining <= 0.0001 || !usableTo || (period.usableFrom ?? "") > asOf) return flags;
+
+    const daysLeft = daysBetween(asOf, usableTo);
+    if (daysLeft <= WARN_WITHIN_DAYS) {
+        flags.push({ label: `Expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`, tone: "danger" });
+    }
+
+    if (rules && !period.isTransfer && (rules.maxTransferDays ?? 0) > 0 && period.account && period.earningFrom) {
+        const deadline = periodDates(rules, period.account, period.earningFrom).transferDeadline;
+        const untilDeadline = daysBetween(asOf, deadline);
+        if (untilDeadline >= 0 && untilDeadline <= WARN_WITHIN_DAYS) {
+            flags.push({ label: `Transfer deadline in ${untilDeadline} day${untilDeadline === 1 ? "" : "s"}`, tone: "danger" });
+        }
+    }
+
+    return flags;
+}
+
+/** True if any usable period still has holiday left and expires within WARN_WITHIN_DAYS. */
+export function hasExpiringHoliday(balance: HolidayBalanceResponse): boolean {
+    const asOf = balance.asOf ?? "";
+    return (balance.periods ?? []).some(
+        p =>
+            !p.expired &&
+            (p.remainingDays ?? 0) > 0.0001 &&
+            (p.usableFrom ?? "") <= asOf &&
+            daysBetween(asOf, p.usableTo ?? asOf) <= WARN_WITHIN_DAYS,
+    );
 }

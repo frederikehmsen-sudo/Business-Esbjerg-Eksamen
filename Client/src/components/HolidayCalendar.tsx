@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api/client";
-import type { CalendarDayOffResponse, CalendarEntryResponse } from "@/api/Api";
+import type { CalendarDayOffResponse, CalendarEntryResponse, EmployeeResponse } from "@/api/Api";
 import { getErrorMessage } from "@/api/errors";
 import { Alert, Button, Card, cx } from "@/components/ui";
 import { formatDate, statusLabel, todayIso, weekdayShort } from "@/lib/format";
@@ -31,6 +31,14 @@ function isWeekend(iso: string): boolean {
     return day === 0 || day === 6;
 }
 
+/** Was the employee employed on this day? */
+function employedOn(e: EmployeeResponse, iso: string): boolean {
+    return (e.startDate ?? "") <= iso && (!e.endDate || e.endDate >= iso);
+}
+
+// Approved holiday is still booked while a cancellation is waiting, so both count as "away".
+const AWAY = new Set(["Approved", "CancellationRequested"]);
+
 const statusColor: Record<string, string> = {
     Approved: "bg-success",
     Pending: "bg-brand/50",
@@ -46,7 +54,17 @@ const legend = [
 
 type Row = { id: string; name: string; entries: CalendarEntryResponse[] };
 
-export function HolidayCalendar({ employeeLink }: { employeeLink?: (employeeId: string) => string }) {
+export function HolidayCalendar({
+                                    employeeLink,
+                                    employees,
+                                }: {
+    employeeLink?: (employeeId: string) => string;
+    /**
+     * Everyone in the company. When given, people without holiday get a row too,
+     * and the "Present" count can be shown (it needs the head count).
+     */
+    employees?: EmployeeResponse[];
+}) {
     const today = todayIso();
     const [month, setMonth] = useState(() => today.slice(0, 7));
     const [entries, setEntries] = useState<CalendarEntryResponse[]>([]);
@@ -55,6 +73,8 @@ export function HolidayCalendar({ employeeLink }: { employeeLink?: (employeeId: 
     const [error, setError] = useState("");
 
     const days = daysInMonth(month);
+    const monthStart = days[0];
+    const monthLast = days[days.length - 1];
 
     useEffect(() => {
         let cancelled = false;
@@ -82,8 +102,10 @@ export function HolidayCalendar({ employeeLink }: { employeeLink?: (employeeId: 
         };
     }, [month]);
 
-    // One row per employee, sorted by name
+    // One row per employee, sorted by name. Everyone employed this month gets a row if we know who they are.
+    const staff = (employees ?? []).filter(e => (e.startDate ?? "") <= monthLast && (!e.endDate || e.endDate >= monthStart));
     const rowsById = new Map<string, Row>();
+    for (const e of staff) rowsById.set(e.id!, { id: e.id!, name: e.name ?? "Unknown", entries: [] });
     for (const e of entries) {
         const id = e.employeeId!;
         if (!rowsById.has(id)) rowsById.set(id, { id, name: e.employeeName ?? "Unknown", entries: [] });
@@ -93,6 +115,46 @@ export function HolidayCalendar({ employeeLink }: { employeeLink?: (employeeId: 
 
     const dayOffNames = new Map(daysOff.map(d => [d.date!, d.name ?? "Day off"]));
     const isOff = (iso: string) => isWeekend(iso) || dayOffNames.has(iso);
+
+    const entryOn = (row: Row, iso: string) =>
+        row.entries.find(e => (e.startDate ?? "") <= iso && iso <= (e.endDate ?? ""));
+
+    // Per-day totals (only for working days; nobody is "away" on a weekend or public holiday)
+    const totals = days.map(d => {
+        if (isOff(d)) return null;
+        let away = 0;
+        let pending = 0;
+        for (const row of rows) {
+            const status = entryOn(row, d)?.status ?? "";
+            if (AWAY.has(status)) away++;
+            else if (status === "Pending") pending++;
+        }
+        const headCount = employees ? staff.filter(e => employedOn(e, d)).length : null;
+        return { away, pending, present: headCount == null ? null : headCount - away };
+    });
+
+    const totalRow = (label: string, value: (t: NonNullable<(typeof totals)[number]>) => number | null, hint: string) => (
+        <tr>
+            <td className="sticky left-0 z-10 whitespace-nowrap bg-surface pr-3 pt-1 text-xs font-semibold uppercase tracking-wide text-brand-hover" title={hint}>
+                {label}
+            </td>
+            {totals.map((t, i) => {
+                const v = t ? value(t) : null;
+                return (
+                    <td
+                        key={days[i]}
+                        className={cx(
+                            "h-7 w-7 pt-1 text-center tabular-nums",
+                            v ? "font-semibold text-white" : "text-white/30",
+                            days[i] === today && "text-brand",
+                        )}
+                    >
+                        {t ? v ?? "" : ""}
+                    </td>
+                );
+            })}
+        </tr>
+    );
 
     return (
         <Card
@@ -156,9 +218,7 @@ export function HolidayCalendar({ employeeLink }: { employeeLink?: (employeeId: 
                                     )}
                                 </td>
                                 {days.map(d => {
-                                    const entry = row.entries.find(
-                                        e => (e.startDate ?? "") <= d && d <= (e.endDate ?? ""),
-                                    );
+                                    const entry = entryOn(row, d);
                                     const off = isOff(d);
                                     return (
                                         <td
@@ -184,6 +244,11 @@ export function HolidayCalendar({ employeeLink }: { employeeLink?: (employeeId: 
                             </tr>
                         ))}
                         </tbody>
+                        <tfoot className="border-t border-line">
+                        {totalRow("Away", t => t.away, "Approved holiday (incl. waiting cancellations)")}
+                        {totalRow("Pending", t => t.pending, "Requests not decided yet")}
+                        {employees && totalRow("Present", t => t.present, "Employed that day and not on approved holiday")}
+                        </tfoot>
                     </table>
                 </div>
             )}

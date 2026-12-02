@@ -1,16 +1,24 @@
 ﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api/client";
-import type { EmployeeResponse } from "@/api/Api";
+import type { EmployeeResponse, HolidayBalanceResponse } from "@/api/Api";
 import { getErrorMessage } from "@/api/errors";
-import { Alert, Card, PageHeader } from "@/components/ui";
+import { Alert, Badge, Card, PageHeader, cx } from "@/components/ui";
 import { EmployeeStatusBadge } from "@/components/EmployeeStatusBadge";
-import { employmentTypeLabel, formatDate } from "@/lib/format";
+import { employmentTypeLabel, formatDate, formatHours } from "@/lib/format";
+import { hasExpiringHoliday, WARN_WITHIN_DAYS } from "@/lib/holidayRules";
+
+function HoursCell({ hours, loading }: { hours?: number; loading: boolean }) {
+    if (hours == null) return <span className="text-white/40">{loading ? "…" : "—"}</span>;
+    return <span className={cx("font-semibold", hours < 0 && "text-danger")}>{formatHours(hours)}</span>;
+}
 
 export default function AccountantEmployeesPage() {
     const [employees, setEmployees] = useState<EmployeeResponse[]>([]);
+    const [balances, setBalances] = useState<Record<string, HolidayBalanceResponse>>({});
     const [includeFormer, setIncludeFormer] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [loadingBalances, setLoadingBalances] = useState(false);
     const [error, setError] = useState("");
 
     useEffect(() => {
@@ -20,14 +28,28 @@ export default function AccountantEmployeesPage() {
 
         api.api
             .employeeList({ includeFormer })
-            .then(res => {
-                if (!cancelled) setEmployees(res.data);
+            .then(async res => {
+                if (cancelled) return;
+                setEmployees(res.data);
+                setLoading(false);
+
+                // Balances are loaded one per employee. A failing one (e.g. no rule set yet) just shows "—".
+                setLoadingBalances(true);
+                const results = await Promise.allSettled(
+                    res.data.map(e => api.api.holidayRequestBalanceEmployeeDetail(e.id!)),
+                );
+                if (cancelled) return;
+                const next: Record<string, HolidayBalanceResponse> = {};
+                results.forEach((r, i) => {
+                    if (r.status === "fulfilled") next[res.data[i].id!] = r.value.data;
+                });
+                setBalances(next);
+                setLoadingBalances(false);
             })
             .catch(async err => {
-                if (!cancelled) setError(await getErrorMessage(err));
-            })
-            .finally(() => {
-                if (!cancelled) setLoading(false);
+                if (cancelled) return;
+                setError(await getErrorMessage(err));
+                setLoading(false);
             });
 
         return () => {
@@ -39,7 +61,7 @@ export default function AccountantEmployeesPage() {
 
     return (
         <>
-            <PageHeader title="Employees" description="See holiday balances, request history and work schedules." />
+            <PageHeader title="Employees" description="Holiday balances in hours, request history and work schedules." />
 
             <div className="mb-4">
                 <Alert>{error}</Alert>
@@ -72,23 +94,41 @@ export default function AccountantEmployeesPage() {
                                 <th className="py-2 pr-4 font-semibold">Email</th>
                                 <th className="py-2 pr-4 font-semibold">Type</th>
                                 <th className="py-2 pr-4 font-semibold">Start</th>
+                                <th className="py-2 pr-4 text-right font-semibold">Weeks 1–5</th>
+                                <th className="py-2 pr-4 text-right font-semibold">Week 6</th>
                                 <th className="py-2 font-semibold">Status</th>
                             </tr>
                             </thead>
                             <tbody>
-                            {sorted.map(e => (
-                                <tr key={e.id} className="border-b border-line/60 last:border-0 hover:bg-white/5">
-                                    <td className="py-3 pr-4">
-                                        <Link to={`/accountant/employees/${e.id}`} className="font-semibold text-brand hover:underline">
-                                            {e.name}
-                                        </Link>
-                                    </td>
-                                    <td className="py-3 pr-4 text-white/80">{e.email}</td>
-                                    <td className="py-3 pr-4">{employmentTypeLabel(e.employmentType)}</td>
-                                    <td className="py-3 pr-4 tabular-nums">{formatDate(e.startDate)}</td>
-                                    <td className="py-3"><EmployeeStatusBadge employee={e} /></td>
-                                </tr>
-                            ))}
+                            {sorted.map(e => {
+                                const balance = balances[e.id!];
+                                return (
+                                    <tr key={e.id} className="border-b border-line/60 last:border-0 hover:bg-white/5">
+                                        <td className="py-3 pr-4">
+                                            <Link to={`/accountant/employees/${e.id}`} className="font-semibold text-brand hover:underline">
+                                                {e.name}
+                                            </Link>
+                                        </td>
+                                        <td className="py-3 pr-4 text-white/80">{e.email}</td>
+                                        <td className="py-3 pr-4">{employmentTypeLabel(e.employmentType)}</td>
+                                        <td className="py-3 pr-4 tabular-nums">{formatDate(e.startDate)}</td>
+                                        <td className="py-3 pr-4 text-right tabular-nums">
+                                            <HoursCell hours={balance?.weeks1To5?.availableHours} loading={loadingBalances} />
+                                        </td>
+                                        <td className="py-3 pr-4 text-right tabular-nums">
+                                            <HoursCell hours={balance?.week6?.availableHours} loading={loadingBalances} />
+                                        </td>
+                                        <td className="py-3">
+                                            <div className="flex flex-wrap gap-1">
+                                                <EmployeeStatusBadge employee={e} />
+                                                {balance && hasExpiringHoliday(balance) && (
+                                                    <Badge tone="danger">Holiday expires within {WARN_WITHIN_DAYS} days</Badge>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                             </tbody>
                         </table>
                     </div>

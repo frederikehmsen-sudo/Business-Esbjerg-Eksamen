@@ -5,8 +5,12 @@ export type Decision = "approve" | "decline";
 
 export function DecisionControls({
                                      onDecide,
+                                     approveLabel = "Approve",
+                                     declineLabel = "Decline",
                                  }: {
     onDecide: (decision: Decision, note: string) => Promise<void>;
+    approveLabel?: string;
+    declineLabel?: string;
 }) {
     const [note, setNote] = useState("");
     const [busy, setBusy] = useState<Decision | null>(null);
@@ -31,10 +35,10 @@ export function DecisionControls({
                 className={cx(fieldClass, "w-44 py-1 text-xs")}
             />
             <Button size="sm" onClick={() => decide("approve")} disabled={busy !== null}>
-                {busy === "approve" ? "Approving…" : "Approve"}
+                {busy === "approve" ? "Saving…" : approveLabel}
             </Button>
             <Button size="sm" variant="danger" onClick={() => decide("decline")} disabled={busy !== null}>
-                {busy === "decline" ? "Declining…" : "Decline"}
+                {busy === "decline" ? "Saving…" : declineLabel}
             </Button>
         </div>
     );

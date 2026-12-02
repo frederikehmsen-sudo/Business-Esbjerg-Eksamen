@@ -1,11 +1,19 @@
 ﻿import { Fragment, useState } from "react";
-import type { HolidayTransferResponse } from "@/api/Api";
+import type { HolidayRuleSetResponse, HolidayTransferResponse } from "@/api/Api";
 import { Button } from "@/components/ui";
 import { HolidayStatusBadge } from "@/components/HolidayStatusBadge";
 import { StatusHistory } from "@/components/StatusHistory";
-import { accountLabel, formatDate } from "@/lib/format";
+import { accountLabel, formatDate, formatDays } from "@/lib/format";
+import { periodDates } from "@/lib/holidayRules";
 
-export function HolidayTransfersTable({ transfers }: { transfers: HolidayTransferResponse[] }) {
+export function HolidayTransfersTable({
+                                          transfers,
+                                          rules,
+                                      }: {
+    transfers: HolidayTransferResponse[];
+    /** The rule set in force. Used to show the whole earning period and the deadline. */
+    rules?: HolidayRuleSetResponse | null;
+}) {
     const [openId, setOpenId] = useState<string | null>(null);
     const sorted = [...transfers].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 
@@ -17,37 +25,46 @@ export function HolidayTransfersTable({ transfers }: { transfers: HolidayTransfe
                 <thead>
                 <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-brand-hover">
                     <th className="py-2 pr-4 font-semibold">Account</th>
-                    <th className="py-2 pr-4 font-semibold">Earning year from</th>
-                    <th className="py-2 pr-4 font-semibold">Days</th>
+                    <th className="py-2 pr-4 font-semibold">Earned in</th>
+                    <th className="py-2 pr-4 font-semibold">Deadline</th>
+                    <th className="py-2 pr-4 text-right font-semibold">Days</th>
                     <th className="py-2 pr-4 font-semibold">Status</th>
                     <th className="py-2 pr-4 font-semibold">Comment</th>
                     <th className="py-2 font-semibold"></th>
                 </tr>
                 </thead>
                 <tbody>
-                {sorted.map(t => (
-                    <Fragment key={t.id}>
-                        <tr className="border-b border-line/60">
-                            <td className="py-3 pr-4">{accountLabel(t.account)}</td>
-                            <td className="py-3 pr-4 tabular-nums">{formatDate(t.fromEarningFrom)}</td>
-                            <td className="py-3 pr-4 tabular-nums">{t.days}</td>
-                            <td className="py-3 pr-4"><HolidayStatusBadge status={t.status} /></td>
-                            <td className="py-3 pr-4 text-white/80">{t.comment || "—"}</td>
-                            <td className="py-3 text-right">
-                                <Button variant="secondary" size="sm" onClick={() => setOpenId(openId === t.id ? null : t.id!)}>
-                                    {openId === t.id ? "Hide history" : "History"}
-                                </Button>
-                            </td>
-                        </tr>
-                        {openId === t.id && (
-                            <tr className="border-b border-line/60 bg-white/5">
-                                <td colSpan={6} className="px-4 py-3">
-                                    <StatusHistory kind="transfer" id={t.id!} />
+                {sorted.map(t => {
+                    const dates = rules && t.account && t.fromEarningFrom
+                        ? periodDates(rules, t.account, t.fromEarningFrom)
+                        : null;
+                    return (
+                        <Fragment key={t.id}>
+                            <tr className="border-b border-line/60">
+                                <td className="py-3 pr-4">{accountLabel(t.account)}</td>
+                                <td className="py-3 pr-4 tabular-nums">
+                                    {formatDate(t.fromEarningFrom)}{dates && ` – ${formatDate(dates.earningTo)}`}
+                                </td>
+                                <td className="py-3 pr-4 tabular-nums">{dates ? formatDate(dates.transferDeadline) : "—"}</td>
+                                <td className="py-3 pr-4 text-right tabular-nums">{formatDays(t.days)}</td>
+                                <td className="py-3 pr-4"><HolidayStatusBadge status={t.status} /></td>
+                                <td className="py-3 pr-4 text-white/80">{t.comment || "—"}</td>
+                                <td className="py-3 text-right">
+                                    <Button variant="secondary" size="sm" onClick={() => setOpenId(openId === t.id ? null : t.id!)}>
+                                        {openId === t.id ? "Hide history" : "History"}
+                                    </Button>
                                 </td>
                             </tr>
-                        )}
-                    </Fragment>
-                ))}
+                            {openId === t.id && (
+                                <tr className="border-b border-line/60 bg-white/5">
+                                    <td colSpan={7} className="px-4 py-3">
+                                        <StatusHistory kind="transfer" id={t.id!} />
+                                    </td>
+                                </tr>
+                            )}
+                        </Fragment>
+                    );
+                })}
                 </tbody>
             </table>
         </div>
