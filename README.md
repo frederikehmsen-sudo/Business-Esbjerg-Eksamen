@@ -29,9 +29,9 @@ Login uses JWT, and passwords are hashed with Argon2. No secrets are stored in t
 
 | Role | Can do |
 |---|---|
-| Admin | <!-- --> |
-| Accountant | <!-- --> |
-| Employee | <!-- --> |
+| Admin | - Crud for users <br /> - Create, Update and end employment, and reset passwords <br /> - Create holiday rule sets, and get presets <br /> - Add or delete calendar days off, and generate the danish public holiday for a given year <br /> - Add work schedules for employee <br /> - See employees, pending requests and transfers, balance, request and history|
+| Accountant | - See all employees, including former <br /> - See pending holiday requests and transfer <br /> - Approve or decline holiday requests, cancellation request and transfer requests <br /> - See all requests, transfers, balance, schedule and history <br /> - Add new schedules for employees |
+| Employee | - Employees can preview, make, and cancel requests for holiday <br /> - Create and cancel transfer requests <br /> - See own requests, transfers, balance, work schedule and status history |
 
 ## Current state
 **Works:**
