@@ -1,6 +1,7 @@
 ﻿using Infrastructure.DataAccess;
 using Infrastructure.Entities;
 using LinqToDB;
+using LinqToDB.Data;
 using Service.Implementation;
 using Service.Presets;
 using Service.Security;
@@ -12,8 +13,9 @@ public class Seeder(AppDatabase db, IPasswordHasher passwordHasher)
     private static readonly Guid AdminId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid AccountantId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Guid BusinessEsbjergRuleSetId = Guid.Parse("33333333-3333-3333-3333-333333333333");
-    private static readonly Guid EmployeeId = Guid.Parse("44444444-4444-4444-4444-444444444444");
-    
+    private static readonly Guid EmployeeUserId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+    private static readonly Guid EmployeeProfileId = Guid.Parse("55555555-5555-5555-5555-555555555555");
+
     private const int FirstCalendarYear = 2020;
 
     public void Seed()
@@ -30,6 +32,7 @@ public class Seeder(AppDatabase db, IPasswordHasher passwordHasher)
 
         SeedUsers();
         SeedHolidayRuleSet();
+        SeedEmployee();
         SeedCalendarDaysOff();
     }
 
@@ -47,18 +50,58 @@ public class Seeder(AppDatabase db, IPasswordHasher passwordHasher)
         });
         db.Insert(new User
         {
-            Id = EmployeeId,
-            Username = "Employee",
-            Password = passwordHasher.HashAndSaltPassword("123"),
-            Role = Role.Employee
-        });
-        db.Insert(new User
-        {
             Id = AccountantId,
             Username = "Accountant",
             Password = passwordHasher.HashAndSaltPassword("123"),
             Role = Role.Accountant
         });
+    }
+
+    private void SeedEmployee()
+    {
+        if (db.Employees.Any(e => e.Id == EmployeeProfileId))
+            return;
+
+        var startDate = new DateOnly(2021, 1, 4);
+        var from = new TimeOnly(8, 0);
+        var to = new TimeOnly(15, 24);
+
+        using var tr = db.BeginTransaction();
+
+        if (!db.Users.Any(u => u.Id == EmployeeUserId))
+        {
+            db.Insert(new User
+            {
+                Id = EmployeeUserId,
+                Username = "Employee",
+                Password = passwordHasher.HashAndSaltPassword("123"),
+                Role = Role.Employee
+            });
+        }
+
+        db.Insert(new Employee
+        {
+            Id = EmployeeProfileId,
+            UserId = EmployeeUserId,
+            Name = "Test Employee",
+            Email = "employee@businessesbjerg.com",
+            StartDate = startDate,
+            EmploymentType = EmploymentType.FullTime
+        });
+
+        db.Insert(new WorkSchedule
+        {
+            EmployeeId = EmployeeProfileId,
+            ValidFrom = startDate,
+            ValidTo = null,
+            MondayFrom = from, MondayTo = to,
+            TuesdayFrom = from, TuesdayTo = to,
+            WednesdayFrom = from, WednesdayTo = to,
+            ThursdayFrom = from, ThursdayTo = to,
+            FridayFrom = from, FridayTo = to
+        });
+
+        tr.Commit();
     }
 
     private void SeedHolidayRuleSet()
