@@ -8,16 +8,17 @@ using Service;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Default") ?? "Data Source=db.db";
-
 var mappingSchema = new MappingSchema();
 mappingSchema.SetConverter<DateTime, TimeOnly>(dt => TimeOnly.FromDateTime(dt));
 mappingSchema.SetConverter<string, TimeOnly>(s => TimeOnly.Parse(s, CultureInfo.InvariantCulture));
 
-var options = new DataOptions<AppDatabase>(
-    new DataOptions()
-        .UseSQLite(connectionString)
-        .UseMappingSchema(mappingSchema));
+var connectionString = builder.Configuration.GetConnectionString("Default") ?? "Data Source=db.db";
+
+var baseOptions = connectionString.StartsWith("Data Source", StringComparison.OrdinalIgnoreCase)
+    ? new DataOptions().UseSQLite(connectionString)
+    : new DataOptions().UsePostgreSQL(connectionString);
+
+var options = new DataOptions<AppDatabase>(baseOptions.UseMappingSchema(mappingSchema));
 
 builder.Services.AddScoped<AppDatabase>(_ => new AppDatabase(options));
 builder.Services.AddScoped<Seeder>();
