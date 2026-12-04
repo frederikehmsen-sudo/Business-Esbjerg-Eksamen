@@ -1,12 +1,12 @@
 # Business Esbjerg – Absence Resource Planning
 
-Exam project (EASV, 3rd semester). A system where employees can request holiday and the accounting department can approve requests and see holiday balances.
+Exam project (SEA, 3rd semester). A system where employees can request holiday and the accounting department can approve requests and see holiday balances.
 
-**Group:** <!-- names -->
+**Group:** Tobias Bargisen Rieck, Mads Thaarsti Sottrup-Jensen and Frederik Asp Ehmsen 
 
 ## Links
-- Client app: <!-- link -->
-- API (Swagger): <!-- link -->
+- Client app: https://fly.io/apps/business-esbjerg-client
+- API (Swagger): https://fly.io/apps/business-esbjerg-eksamen
 
 ## Getting started
 
@@ -51,7 +51,9 @@ Tests run with GitHub Actions on push and pull requests to `main`.
 
 ## Project board
 Halfway:
-<!-- screenshot -->
+
+<img width="1648" height="916" alt="image" src="https://github.com/user-attachments/assets/fba3ec20-cff3-4d71-bd63-0138e84aaf3d" />
+
 
 End:
 <!-- screenshot -->
@@ -60,7 +62,20 @@ End:
 <!-- what you did -->
 
 Lighthouse before / after:
-<!-- screenshots -->
+
+Before:
+
+Login Page:
+
+
+
+Employee My Holiday Page:
+
+<img width="1919" height="1033" alt="image" src="https://github.com/user-attachments/assets/bd6caa77-8903-4b2a-bd93-805a1ee83a6a" />
+
+After:
+
+
 
 ## Further work
 - <!-- -->
