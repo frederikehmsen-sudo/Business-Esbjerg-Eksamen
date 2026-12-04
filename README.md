@@ -5,8 +5,8 @@ Exam project (SEA, 3rd semester). A system where employees can request holiday a
 **Group:** Tobias Bargisen Rieck, Mads Thaarsti Sottrup-Jensen and Frederik Asp Ehmsen 
 
 ## Links
-- Client app: https://fly.io/apps/business-esbjerg-client
-- API (Swagger): https://fly.io/apps/business-esbjerg-eksamen
+- Client app: https://business-esbjerg-client.fly.dev/
+- API (Swagger): https://business-esbjerg-eksamen.fly.dev/
 
 ## Getting started
 
