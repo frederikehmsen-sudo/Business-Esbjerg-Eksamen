@@ -10,5 +10,6 @@ public interface IEmployeeRepository
     List<Employee> GetAll(bool includeFormer, DateOnly today);
     bool EmailExists(string email);
     void Update(Employee employee, User user);
-    void EndEmployment(Employee employee, User user, WorkSchedule? scheduleToClose);
+    void EndEmployment(Employee employee, User user, WorkSchedule? scheduleToClose,
+        IReadOnlyList<HolidayRequestEvent> cancellations);
 }

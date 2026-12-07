@@ -181,11 +181,16 @@ public class HolidayRequestService(
         if (to.DayNumber - from.DayNumber > 366)
             throw new ArgumentException("The period cannot be longer than one year.");
 
-        var names = EmployeeNames();
+        var employees = employeeRepository.GetAll(includeFormer: true, today: Today).ToDictionary(e => e.Id);
         return requestRepository.GetInRange(from, to, Active)
-            .Select(r => new CalendarEntryResponse(
-                r.Id, r.EmployeeId, names.GetValueOrDefault(r.EmployeeId, "Unknown"),
-                r.StartDate, r.EndDate, r.Status.ToString()))
+            .Select(r =>
+            {
+                var employee = employees.GetValueOrDefault(r.EmployeeId);
+                var end = employee?.EndDate is { } last && last < r.EndDate ? last : r.EndDate;
+                return new CalendarEntryResponse(
+                    r.Id, r.EmployeeId, employee?.Name ?? "Unknown", r.StartDate, end, r.Status.ToString());
+            })
+            .Where(e => e.EndDate >= e.StartDate && e.EndDate >= from)
             .ToList();
     }
     

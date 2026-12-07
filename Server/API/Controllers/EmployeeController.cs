@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Service.DTOs;
 using Service.Implementation;
+using System.Security.Claims;
 
 namespace API.Controllers;
 
@@ -10,6 +11,9 @@ namespace API.Controllers;
 [Authorize]
 public class EmployeeController(IEmployeeService employeeService) : ControllerBase
 {
+    
+    private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    
     [Authorize(Roles = "Admin,Accountant")]
     [HttpGet]
     [ProducesResponseType(typeof(List<EmployeeResponse>), StatusCodes.Status200OK)]
@@ -68,7 +72,7 @@ public class EmployeeController(IEmployeeService employeeService) : ControllerBa
     {
         try
         {
-            employeeService.EndEmployment(id, endDate);
+            employeeService.EndEmployment(ActorId, id, endDate);
             return NoContent();
         }
         catch (KeyNotFoundException e) { return NotFound(e.Message); }
