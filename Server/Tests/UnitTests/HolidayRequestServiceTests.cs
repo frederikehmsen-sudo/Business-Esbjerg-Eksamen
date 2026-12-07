@@ -180,6 +180,20 @@ public class HolidayRequestServiceTests
         Assert.Throws<InvalidOperationException>(() => _service.Cancel(_employeeUserId, request.Id, null));
         Assert.Equal(HolidayRequestStatus.Approved, request.Status);
     }
+    
+    [Fact]
+    public void Create_FullWeek6_IsAllowed()
+    {
+        // Arrange
+        var request = NewRequest(new DateOnly(2027, 2, 1), new DateOnly(2027, 2, 5), HolidayAccount.Week6);
+
+        // Act
+        var result = _service.Create(_employeeUserId, request);
+
+        // Assert
+        Assert.Equal(5, result.WorkingDays);
+        Assert.Equal(37m, result.Hours);
+    }
 
 
 

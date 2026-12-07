@@ -299,19 +299,21 @@ public class HolidayRequestService(
             {
                 throw new ArgumentException(e.Message); 
             }
-
-            var maxDebt = account == HolidayAccount.Weeks1To5
+            
+            var maxDebtDays = account == HolidayAccount.Weeks1To5
                 ? RuleSetOn(ruleSets, checkpoint).MaxHolidayDebtDays
                 : 0;
+            var maxDebtHours = HolidayBalanceCalculator.RoundHours(maxDebtDays * balance.DayLengthHours);
+            var availableHours = balance.AvailableHours(account);
 
-            if (balance.AvailableDays(account) < -maxDebt - Tolerance)
+            if (availableHours < -maxDebtHours)
                 throw new ArgumentException(
                     $"Not enough {account} holiday. On {checkpoint:yyyy-MM-dd} the balance would be " +
-                    $"{balance.AvailableHours(account)} hours (allowed holiday debt: {maxDebt} days).");
+                    $"{availableHours} hours (allowed holiday debt: {maxDebtHours} hours).");
 
             var periodEndingHere = balance.Pots.FirstOrDefault(p =>
                 !p.IsTransfer && p.Account == account && p.EarningTo == checkpoint);
-            if (account == HolidayAccount.Weeks1To5 && periodEndingHere is not null && periodEndingHere.RemainingDays < -Tolerance)
+            if (account == HolidayAccount.Weeks1To5 && periodEndingHere is not null && periodEndingHere.RemainingHours < 0)
                 throw new ArgumentException(
                     $"Holiday debt must be paid back by {checkpoint:yyyy-MM-dd}. " +
                     $"The balance would be {periodEndingHere.RemainingHours} hours on that day.");

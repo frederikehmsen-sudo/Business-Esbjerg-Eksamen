@@ -74,8 +74,8 @@ public class HolidayBalanceCalculatorTests
         var firstDay = _calculator.Calculate(employee, schedules, rules, [], new DateOnly(2026, 5, 1));
 
         // Assert
-        Assert.Equal(0m, dayBefore.AvailableDays(HolidayAccount.Week6));
-        Assert.Equal(5.0m, Math.Round(firstDay.AvailableDays(HolidayAccount.Week6), 1));
+        Assert.Equal(0m, dayBefore.AvailableHours(HolidayAccount.Week6));
+        Assert.Equal(37.00m, firstDay.AvailableHours(HolidayAccount.Week6));
     }
 
     // Helpers
