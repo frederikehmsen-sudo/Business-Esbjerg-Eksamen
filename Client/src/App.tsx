@@ -1,10 +1,10 @@
-import { APITester } from "./APITester";
+
 import "./index.css";
 
 
 import be_logo from "./assets/be_logo.png";
 import {type FormEvent, useState} from "react";
-import type { LoginRequest } from "./models/login-request"
+import type { LoginRequest } from "@/api/Api";
 import {useAuth} from "./auth/AuthProvider";
 import { Navigate, Route, Routes, useNavigate} from "react-router-dom"
 import { RequireRole } from "./auth/RequireRole";
