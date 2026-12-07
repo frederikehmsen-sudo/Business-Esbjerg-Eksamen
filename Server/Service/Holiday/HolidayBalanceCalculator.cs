@@ -95,28 +95,35 @@ public class HolidayBalanceCalculator
 
     // accrual
 
-    private static void AddAccrual(
+        private static void AddAccrual(
         Employee employee,
         IReadOnlyList<HolidayRuleSet> ruleSets,
         DateOnly asOf,
         decimal fullTimeWeeklyHours,
         Dictionary<(HolidayAccount, DateOnly), HolidayPot> pots)
     {
+        // Holiday is only earned from the first rule set onwards. For Business Esbjerg that is
+        // 1 Sep 2020, when the current Holiday Act started. Earlier holiday was frozen under the old law.
+        var firstRuleSet = ruleSets.MinBy(r => r.EffectiveFrom)
+            ?? throw new InvalidOperationException("No holiday rule set exists.");
+        var accrualStart = Max(employee.StartDate, firstRuleSet.EffectiveFrom);
+
         var lastDay = employee.EndDate is { } end && end < asOf ? end : asOf;
-        if (lastDay < employee.StartDate)
+        if (lastDay < accrualStart)
             return;
 
         var fullTimeDayLength = fullTimeWeeklyHours / WorkDaysPerWeek;
-        var month = new DateOnly(employee.StartDate.Year, employee.StartDate.Month, 1);
+        var month = new DateOnly(accrualStart.Year, accrualStart.Month, 1);
 
         while (month <= lastDay)
         {
             var monthEnd = month.AddMonths(1).AddDays(-1);
-            var from = Max(month, employee.StartDate);
+            var from = Max(month, accrualStart);
             var to = employee.EndDate is { } e ? Min(monthEnd, e) : monthEnd;
             var share = (to.DayNumber - from.DayNumber + 1) / (decimal)monthEnd.Day;
 
-            var rules = RuleSetFor(ruleSets, month);
+            // 'from' rather than the month start, so a first rule set starting mid-month is found too.
+            var rules = RuleSetFor(ruleSets, from);
 
             var weeks1To5 = GetOrCreatePot(pots, HolidayAccount.Weeks1To5, month,
                 rules.Weeks1To5EarningStartMonth, rules.Weeks1To5EarningLengthMonths,
