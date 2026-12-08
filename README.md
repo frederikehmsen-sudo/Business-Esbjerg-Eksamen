@@ -72,11 +72,26 @@ End:
 The only issue we have in the board is the Readme issue, because it is still in progress.
 
 ## Sustainability
-<!-- what you did -->
+
+We chose two different lighthouse checks, on both our Login page and the more data-heavy page on Employee My Holiday page.
+
+| Page       | Performance | Accessibility | Best Practices | SEO           |
+|------------|-------------|---------------|----------------|---------------|
+| Login      | 100 → 100   | 98 → 98       | 100 → 100      | 83 → **100**  |
+| My holiday | 80 → **90** | 100 → 100     | 100 → 100      | 83 → **100**  |
+
+What we did:
+- SEO 83 -> 100: We added a meta description and a robots.txt that is valid.
+- Performance 80-> 90: We didn't really make any performance changes, so it may have appeared from normal variation between the Lighthouse checks.
+
+Why it matters:
+The faster the page runs, means that there is less code to download and less work for the CPU. The user then saves energy on their device and also their data.
+
+The next thing we would fix, if we had the time for it is the login accessibility, because it's still at 98. 
 
 Lighthouse before / after:
 
-Before:
+**Before:
 
 Login Page:
 
@@ -88,7 +103,15 @@ Employee My Holiday Page:
 
 <img width="1919" height="1033" alt="image" src="https://github.com/user-attachments/assets/bd6caa77-8903-4b2a-bd93-805a1ee83a6a" />
 
-After:
+**After:
+
+Login Page: 
+
+<img width="2559" height="1388" alt="image" src="https://github.com/user-attachments/assets/fb9fdc2d-2449-4328-bbfb-de24fc70db32" />
+
+Employee My Holiday Page:
+
+<img width="2559" height="1395" alt="image" src="https://github.com/user-attachments/assets/3a212765-8103-4cc8-824b-14bbd08e64e1" />
 
 
 
