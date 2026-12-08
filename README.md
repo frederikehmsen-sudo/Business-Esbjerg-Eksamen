@@ -41,11 +41,11 @@ Login uses JWT, and passwords are hashed with Argon2. No secrets are stored in t
 -
 
 ## Testing
-Strategy: <!-- TDD / TL -->
+Strategy: We used Test Last (TL), so we wrote the tests after each feature worked. We didn't choose TDD because we were still learning how the holiday rules worked, and it was easier to understand a rule by building it first and then testing it. We only tested the code we found most important, such as the holiday calculations.
 
-- **Unit tests:** <!-- what -->
-- **Integration tests:** <!-- what -->
-- **E2E tests (Playwright):** <!-- what -->
+- **Unit tests (xUnit + NSubstitute):** Test the services and the HolidayBalanceCalculator without a database. They cover how holiday is earned, notice rules, the balance check, and approving, declining and cancelling requests.
+- **Integration tests:** Call the real API endpoints with a test database. They check status codes, login and that each role only has access to what it should, and important rules such as notice and no changes in the past.
+- **E2E tests (Playwright):** Test the main flow for each role in the browser: the admin creates an employee, the employee requests and cancels holiday, and the accountant approves a request.
 
 Tests run with GitHub Actions on push and pull requests to `main`.
 
