@@ -105,22 +105,28 @@ public class HolidayBalanceCalculator
     {
         // Holiday is only earned from the first rule set onwards. For Business Esbjerg that is
         // 1 Sep 2020, when the current Holiday Act started. Earlier holiday was frozen under the old law.
+        if (ruleSets.Count == 0)
+            return;
+
+        var firstRuleSetDate = ruleSets.Min(r => r.EffectiveFrom);
+        var accrualStart = Max(employee.StartDate, firstRuleSetDate);
+
         var lastDay = employee.EndDate is { } end && end < asOf ? end : asOf;
-        if (lastDay < employee.StartDate)
+        if (lastDay < accrualStart)
             return;
 
         var fullTimeDayLength = fullTimeWeeklyHours / WorkDaysPerWeek;
-        var month = new DateOnly(employee.StartDate.Year, employee.StartDate.Month, 1);
+        var month = new DateOnly(accrualStart.Year, accrualStart.Month, 1);
 
         while (month <= lastDay)
         {
             var monthEnd = month.AddMonths(1).AddDays(-1);
-            var from = Max(month, employee.StartDate);
+            var from = Max(month, accrualStart);
             var to = employee.EndDate is { } e ? Min(monthEnd, e) : monthEnd;
             var share = (to.DayNumber - from.DayNumber + 1) / (decimal)monthEnd.Day;
 
             // Only used to find which holiday year this month belongs to.
-            var current = RuleSetFor(ruleSets, month);
+            var current = RuleSetFor(ruleSets, from);
 
             // Weeks 1–5
             var weeks1To5From = EarningYearStart(month, current.Weeks1To5EarningStartMonth);
