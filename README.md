@@ -38,7 +38,7 @@ Login uses JWT, and passwords are hashed with Argon2. No secrets are stored in t
 - <!-- -->
 
 **Known bugs:**
-- <!-- -->
+-
 
 ## Testing
 Strategy: <!-- TDD / TL -->
@@ -56,7 +56,10 @@ Halfway:
 
 
 End:
-<!-- screenshot -->
+
+<img width="2558" height="1225" alt="image" src="https://github.com/user-attachments/assets/e15c3341-1064-4bd3-8d35-bb6cb3510848" />
+
+The only issue we have in the board is the Readme issue, because it is still in progress.
 
 ## Sustainability
 <!-- what you did -->
@@ -66,6 +69,8 @@ Lighthouse before / after:
 Before:
 
 Login Page:
+
+<img width="2558" height="1390" alt="image" src="https://github.com/user-attachments/assets/eec9a3e6-f734-4857-bd9a-1fef4ed2006b" />
 
 
 
