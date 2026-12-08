@@ -3,7 +3,9 @@ import index from "./index.html";
 
 const server = serve({
   routes: {
-    // Serve index.html for all unmatched routes.
+    "/robots.txt": new Response("User-agent: *\nAllow: /\n", {
+      headers: { "Content-Type": "text/plain" },
+    }),
     "/*": index,
 
     "/api/hello": {
