@@ -91,7 +91,7 @@ The next thing we would fix, if we had the time for it is the login accessibilit
 
 Lighthouse before / after:
 
-**Before:
+**Before:**
 
 Login Page:
 
@@ -103,7 +103,7 @@ Employee My Holiday Page:
 
 <img width="1919" height="1033" alt="image" src="https://github.com/user-attachments/assets/bd6caa77-8903-4b2a-bd93-805a1ee83a6a" />
 
-**After:
+**After:**
 
 Login Page: 
 
