@@ -60,16 +60,22 @@ Strategy: We used Test Last (TL), so we wrote the tests after each feature worke
 Tests run with GitHub Actions on push and pull requests to `main`.
 
 ## Project board
+We used a github projects kanban board to plan what we need to work on, and what is in progress. The issues moved through from Backlog -> Ready -> In Progress -> In Review -> Done.
+
 Halfway:
+
+We took this screenshot almost halfway through the project, where we had 2 issues that we currently were working on, and 2 in our backlog for things we had planned, and 9 issues/subissues that we had already completed. What we focused on was the backend foundation here. So classes like user service, Argon2password, password hashing and token authentication were in focus. 
 
 <img width="1648" height="916" alt="image" src="https://github.com/user-attachments/assets/fba3ec20-cff3-4d71-bd63-0138e84aaf3d" />
 
 
 End:
 
+The only issue we have in the board in the end is the Readme issue, because it is still in progress while we write this document. In most of the subissues we had, we assigned eachother to the tasks, so we would know which one of us were working on the tasks. 
+
 <img width="2558" height="1225" alt="image" src="https://github.com/user-attachments/assets/e15c3341-1064-4bd3-8d35-bb6cb3510848" />
 
-The only issue we have in the board is the Readme issue, because it is still in progress.
+
 
 ## Sustainability
 
