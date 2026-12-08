@@ -11,7 +11,7 @@ public class HolidayPot
     public DateOnly EarningFrom { get; init; }
     public DateOnly EarningTo { get; init; }
     public DateOnly UsableFrom { get; init; }
-    public DateOnly UsableTo { get; init; } 
+    public DateOnly UsableTo { get; init; }
 
     public decimal EarnedDays { get; internal set; }
     public decimal UsedDays { get; internal set; }
@@ -35,7 +35,7 @@ public class HolidayPot
         if (date < UsableFrom)
             return 0;
 
-        
+
         var leftAtExpiry = source.EarnedOn(source.UsableTo) - source.UsedDays;
         return Math.Clamp(leftAtExpiry, 0, TransferDays);
     }
@@ -95,7 +95,8 @@ public class HolidayBalanceCalculator
 
     // accrual
 
-        private static void AddAccrual(
+   
+    private static void AddAccrual(
         Employee employee,
         IReadOnlyList<HolidayRuleSet> ruleSets,
         DateOnly asOf,
@@ -104,38 +105,42 @@ public class HolidayBalanceCalculator
     {
         // Holiday is only earned from the first rule set onwards. For Business Esbjerg that is
         // 1 Sep 2020, when the current Holiday Act started. Earlier holiday was frozen under the old law.
-        var firstRuleSet = ruleSets.MinBy(r => r.EffectiveFrom)
-            ?? throw new InvalidOperationException("No holiday rule set exists.");
-        var accrualStart = Max(employee.StartDate, firstRuleSet.EffectiveFrom);
-
         var lastDay = employee.EndDate is { } end && end < asOf ? end : asOf;
-        if (lastDay < accrualStart)
+        if (lastDay < employee.StartDate)
             return;
 
         var fullTimeDayLength = fullTimeWeeklyHours / WorkDaysPerWeek;
-        var month = new DateOnly(accrualStart.Year, accrualStart.Month, 1);
+        var month = new DateOnly(employee.StartDate.Year, employee.StartDate.Month, 1);
 
         while (month <= lastDay)
         {
             var monthEnd = month.AddMonths(1).AddDays(-1);
-            var from = Max(month, accrualStart);
+            var from = Max(month, employee.StartDate);
             var to = employee.EndDate is { } e ? Min(monthEnd, e) : monthEnd;
             var share = (to.DayNumber - from.DayNumber + 1) / (decimal)monthEnd.Day;
 
-            // 'from' rather than the month start, so a first rule set starting mid-month is found too.
-            var rules = RuleSetFor(ruleSets, from);
+            // Only used to find which holiday year this month belongs to.
+            var current = RuleSetFor(ruleSets, month);
 
-            var weeks1To5 = GetOrCreatePot(pots, HolidayAccount.Weeks1To5, month,
-                rules.Weeks1To5EarningStartMonth, rules.Weeks1To5EarningLengthMonths,
-                rules.Weeks1To5UsageStartsMonthsAfterEarningStart, rules.Weeks1To5UsageLengthMonths);
-            weeks1To5.Credits.Add((to, rules.Weeks1To5DaysEarnedPerMonth * share));
+            // Weeks 1–5
+            var weeks1To5From = EarningYearStart(month, current.Weeks1To5EarningStartMonth);
+            var weeks1To5Rules = RuleSetForYear(ruleSets, weeks1To5From);
+            var weeks1To5 = GetOrCreatePot(pots, HolidayAccount.Weeks1To5, weeks1To5From,
+                weeks1To5Rules.Weeks1To5EarningLengthMonths,
+                weeks1To5Rules.Weeks1To5UsageStartsMonthsAfterEarningStart,
+                weeks1To5Rules.Weeks1To5UsageLengthMonths);
+            weeks1To5.Credits.Add((to, weeks1To5Rules.Weeks1To5DaysEarnedPerMonth * share));
 
-            if (rules.Week6Enabled)
+            // Week 6
+            var week6From = EarningYearStart(month, current.Week6EarningStartMonth);
+            var week6Rules = RuleSetForYear(ruleSets, week6From);
+            if (week6Rules.Week6Enabled)
             {
-                var week6 = GetOrCreatePot(pots, HolidayAccount.Week6, month,
-                    rules.Week6EarningStartMonth, rules.Week6EarningLengthMonths,
-                    rules.Week6UsageStartsMonthsAfterEarningStart, rules.Week6UsageLengthMonths);
-                var daysPerMonth = rules.Week6HoursEarnedPerMonth / fullTimeDayLength;
+                var week6 = GetOrCreatePot(pots, HolidayAccount.Week6, week6From,
+                    week6Rules.Week6EarningLengthMonths,
+                    week6Rules.Week6UsageStartsMonthsAfterEarningStart,
+                    week6Rules.Week6UsageLengthMonths);
+                var daysPerMonth = week6Rules.Week6HoursEarnedPerMonth / fullTimeDayLength;
                 week6.Credits.Add((to, daysPerMonth * share));
             }
 
@@ -143,22 +148,38 @@ public class HolidayBalanceCalculator
         }
     }
 
+    // The newest EffectiveFrom on or before the date wins; on the same date the newest created wins.
+    private static HolidayRuleSet? InForceOn(IReadOnlyList<HolidayRuleSet> ruleSets, DateOnly date) =>
+        ruleSets
+            .Where(r => r.EffectiveFrom <= date)
+            .OrderByDescending(r => r.EffectiveFrom)
+            .ThenByDescending(r => r.CreatedAt)
+            .FirstOrDefault();
+
     private static HolidayRuleSet RuleSetFor(IReadOnlyList<HolidayRuleSet> ruleSets, DateOnly monthStart) =>
-        ruleSets.Where(r => r.EffectiveFrom <= monthStart).MaxBy(r => r.EffectiveFrom)
+        InForceOn(ruleSets, monthStart)
         ?? throw new InvalidOperationException($"No holiday rule set is in effect for {monthStart:yyyy-MM}.");
+
+    // The rule set that governs a whole holiday year. If the very first rule set started after the
+    // year began (system went live mid-year), that first rule set governs the year.
+    private static HolidayRuleSet RuleSetForYear(IReadOnlyList<HolidayRuleSet> ruleSets, DateOnly earningFrom) =>
+        InForceOn(ruleSets, earningFrom)
+        ?? ruleSets.OrderBy(r => r.EffectiveFrom).ThenBy(r => r.CreatedAt).First();
+
+    private static DateOnly EarningYearStart(DateOnly month, int earningStartMonth)
+    {
+        var startYear = month.Month >= earningStartMonth ? month.Year : month.Year - 1;
+        return new DateOnly(startYear, earningStartMonth, 1);
+    }
 
     private static HolidayPot GetOrCreatePot(
         Dictionary<(HolidayAccount, DateOnly), HolidayPot> pots,
         HolidayAccount account,
-        DateOnly month,
-        int earningStartMonth,
+        DateOnly earningFrom,
         int earningLengthMonths,
         int usageStartsMonthsAfterEarningStart,
         int usageLengthMonths)
     {
-        var startYear = month.Month >= earningStartMonth ? month.Year : month.Year - 1;
-        var earningFrom = new DateOnly(startYear, earningStartMonth, 1);
-
         if (pots.TryGetValue((account, earningFrom), out var pot))
             return pot;
 
@@ -213,7 +234,7 @@ public class HolidayBalanceCalculator
             if (cost == 0)
                 continue;
 
-          
+
             var usable = pots
                 .Where(p => p.Account == usage.Account && p.IsUsableOn(usage.Date))
                 .OrderBy(p => p.UsableTo)
@@ -239,10 +260,10 @@ public class HolidayBalanceCalculator
             }
 
             if (left > 0)
-                usable[^1].UsedDays += left; 
+                usable[^1].UsedDays += left;
         }
     }
-    
+
     public static decimal CostInDays(IReadOnlyList<WorkSchedule> schedules, DateOnly date)
     {
         var schedule = ActiveSchedule(schedules, date)
@@ -251,7 +272,7 @@ public class HolidayBalanceCalculator
         var dayLength = DayLength(schedule);
         return dayLength == 0 ? 0 : WeekdayHours(schedule, date.DayOfWeek) / dayLength;
     }
-    
+
     public static decimal CostInHours(IReadOnlyList<WorkSchedule> schedules, DateOnly date)
     {
         var schedule = ActiveSchedule(schedules, date)
@@ -263,7 +284,7 @@ public class HolidayBalanceCalculator
 
     private static WorkSchedule? ActiveSchedule(IReadOnlyList<WorkSchedule> schedules, DateOnly date) =>
         schedules.FirstOrDefault(s => s.ValidFrom <= date && (s.ValidTo is null || s.ValidTo >= date));
-    
+
     private static decimal DayLengthForDisplay(IReadOnlyList<WorkSchedule> schedules, DateOnly date)
     {
         var schedule = ActiveSchedule(schedules, date)
