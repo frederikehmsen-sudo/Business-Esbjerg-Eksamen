@@ -9,7 +9,7 @@ using Service.DTOs;
 public class CalendarDayOffControllerTests(CustomWebApplicationFactory factory) : IClassFixture<CustomWebApplicationFactory>
 {
     private static readonly int ThisYear = DateTime.Today.Year;
-
+    
     [Fact]
     public async Task GenerateDanishHolidays_Twice_DoesNotCreateDuplicates()
     {
@@ -17,14 +17,16 @@ public class CalendarDayOffControllerTests(CustomWebApplicationFactory factory) 
         var year = ThisYear + 2;
 
         var first = await client.PostAsync($"/api/calendardayoff/generate/{year}", null);
-        var firstDays = await first.Content.ReadFromJsonAsync<List<CalendarDayOffResponse>>();
-
         var second = await client.PostAsync($"/api/calendardayoff/generate/{year}", null);
         var secondDays = await second.Content.ReadFromJsonAsync<List<CalendarDayOffResponse>>();
 
+        var all = await client.GetFromJsonAsync<List<CalendarDayOffResponse>>(
+            $"/api/calendardayoff?from={year}-01-01&to={year}-12-31");
+
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
-        Assert.Equal(12, firstDays!.Count);
         Assert.Empty(secondDays!);
+        Assert.Equal(12, all!.Count);
+        Assert.Equal(all.Count, all.Select(d => d.Date).Distinct().Count());
     }
 
     [Fact]

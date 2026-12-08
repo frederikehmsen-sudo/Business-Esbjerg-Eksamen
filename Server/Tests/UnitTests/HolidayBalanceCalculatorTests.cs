@@ -74,9 +74,41 @@ public class HolidayBalanceCalculatorTests
         var firstDay = _calculator.Calculate(employee, schedules, rules, [], new DateOnly(2026, 5, 1));
 
         // Assert
-        Assert.Equal(0m, dayBefore.AvailableDays(HolidayAccount.Week6));
-        Assert.Equal(5.0m, Math.Round(firstDay.AvailableDays(HolidayAccount.Week6), 1));
+        Assert.Equal(0m, dayBefore.AvailableHours(HolidayAccount.Week6));
+        Assert.Equal(37.00m, firstDay.AvailableHours(HolidayAccount.Week6));
     }
+    
+    [Fact]
+    public void Calculate_StartedBeforeFirstRuleSet_EarnsFromTheRuleSetDate()
+    {
+        // Arrange
+        var employee = NewEmployee(new DateOnly(2015, 3, 1));
+        var schedules = new List<WorkSchedule> { FullTime(employee.StartDate) };
+        var rules = RulesFrom(new DateOnly(2020, 9, 1));
+
+        // Act
+        var balance = _calculator.Calculate(employee, schedules, rules, [], new DateOnly(2020, 10, 31));
+
+        // Assert
+        Assert.Equal(4.16m, balance.AvailableDays(HolidayAccount.Weeks1To5));
+    }
+
+    [Fact]
+    public void Calculate_BeforeFirstRuleSet_NothingIsEarned()
+    {
+        // Arrange
+        var employee = NewEmployee(new DateOnly(2015, 3, 1));
+        var schedules = new List<WorkSchedule> { FullTime(employee.StartDate) };
+        var rules = RulesFrom(new DateOnly(2020, 9, 1));
+
+        // Act
+        var balance = _calculator.Calculate(employee, schedules, rules, [], new DateOnly(2020, 8, 31));
+
+        // Assert
+        Assert.Empty(balance.Pots);
+        Assert.Equal(0m, balance.AvailableDays(HolidayAccount.Weeks1To5));
+    }
+    
 
     // Helpers
 
@@ -100,6 +132,13 @@ public class HolidayBalanceCalculatorTests
     private static List<HolidayRuleSet> Rules(CreateHolidayRuleSetRequest preset)
     {
         preset.EffectiveFrom = new DateOnly(2000, 1, 1);
+        return [HolidayRuleSetMapper.ToEntity(preset, Guid.Empty, DateTime.MinValue)];
+    }
+    
+    private static List<HolidayRuleSet> RulesFrom(DateOnly effectiveFrom)
+    {
+        var preset = HolidayRuleSetPresets.FerielovenWith6thWeek();
+        preset.EffectiveFrom = effectiveFrom;
         return [HolidayRuleSetMapper.ToEntity(preset, Guid.Empty, DateTime.MinValue)];
     }
 }

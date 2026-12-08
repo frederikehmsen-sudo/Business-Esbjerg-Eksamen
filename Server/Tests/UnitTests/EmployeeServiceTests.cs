@@ -15,16 +15,21 @@ public class EmployeeServiceTests
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IWorkScheduleRepository _scheduleRepository = Substitute.For<IWorkScheduleRepository>();
     private readonly EmployeeService _service;
+    private readonly IHolidayRequestRepository _requestRepository = Substitute.For<IHolidayRequestRepository>();
+    private readonly Guid _adminUserId = Guid.NewGuid();
 
     public EmployeeServiceTests()
     {
         var passwordHasher = Substitute.For<IPasswordHasher>();
         passwordHasher.HashAndSaltPassword(Arg.Any<string>()).Returns("hashed");
 
+        _requestRepository.GetForEmployee(Arg.Any<Guid>()).Returns(new List<HolidayRequest>());
+
         _service = new EmployeeService(
             _employeeRepository,
             _userRepository,
             _scheduleRepository,
+            _requestRepository,
             passwordHasher,
             new FixedTimeProvider(Today));
     }
@@ -65,12 +70,14 @@ public class EmployeeServiceTests
         var endDate = new DateOnly(2026, 12, 31);
 
         // Act
-        _service.EndEmployment(employee.Id, endDate);
+        _service.EndEmployment(_adminUserId, employee.Id, endDate);
+
 
         // Assert
         Assert.Equal(endDate, employee.EndDate);
         Assert.Equal(endDate, current.ValidTo);
-        _employeeRepository.Received(1).EndEmployment(employee, user, current);
+        _employeeRepository.Received(1).EndEmployment(employee, user, current,
+            Arg.Any<IReadOnlyList<HolidayRequestEvent>>());
     }
     
     [Theory]
@@ -96,9 +103,9 @@ public class EmployeeServiceTests
         var (employee, _) = ExistingEmployee();
         employee.EndDate = new DateOnly(2026, 6, 30);
 
-        Assert.Throws<InvalidOperationException>(() => _service.EndEmployment(employee.Id, Today));
-        _employeeRepository.DidNotReceive()
-            .EndEmployment(Arg.Any<Employee>(), Arg.Any<User>(), Arg.Any<WorkSchedule?>());
+        Assert.Throws<InvalidOperationException>(() => _service.EndEmployment(_adminUserId, employee.Id, Today));
+        _employeeRepository.DidNotReceive().EndEmployment(Arg.Any<Employee>(), Arg.Any<User>(),
+            Arg.Any<WorkSchedule?>(), Arg.Any<IReadOnlyList<HolidayRequestEvent>>());
     }
 
     // Helpers

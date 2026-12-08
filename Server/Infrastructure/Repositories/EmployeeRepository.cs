@@ -49,7 +49,8 @@ public class EmployeeRepository(AppDatabase db) : IEmployeeRepository
         tr.Commit();
     }
 
-    public void EndEmployment(Employee employee, User user, WorkSchedule? scheduleToClose)
+    public void EndEmployment(Employee employee, User user, WorkSchedule? scheduleToClose,
+        IReadOnlyList<HolidayRequestEvent> cancellations)
     {
         using var tr = db.BeginTransaction();
         db.Update(employee);
@@ -59,6 +60,14 @@ public class EmployeeRepository(AppDatabase db) : IEmployeeRepository
                 .Where(s => s.Id == scheduleToClose.Id)
                 .Set(s => s.ValidTo, scheduleToClose.ValidTo)
                 .Update();
+        foreach (var cancellation in cancellations)
+        {
+            db.HolidayRequests
+                .Where(r => r.Id == cancellation.RequestId)
+                .Set(r => r.Status, cancellation.Status)
+                .Update();
+            db.Insert(cancellation);
+        }
         tr.Commit();
     }
 }

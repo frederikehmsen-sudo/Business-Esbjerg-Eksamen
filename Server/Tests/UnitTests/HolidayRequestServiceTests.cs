@@ -180,6 +180,40 @@ public class HolidayRequestServiceTests
         Assert.Throws<InvalidOperationException>(() => _service.Cancel(_employeeUserId, request.Id, null));
         Assert.Equal(HolidayRequestStatus.Approved, request.Status);
     }
+    
+    [Fact]
+    public void Create_FullWeek6_IsAllowed()
+    {
+        // Arrange
+        var request = NewRequest(new DateOnly(2027, 2, 1), new DateOnly(2027, 2, 5), HolidayAccount.Week6);
+
+        // Act
+        var result = _service.Create(_employeeUserId, request);
+
+        // Assert
+        Assert.Equal(5, result.WorkingDays);
+        Assert.Equal(37m, result.Hours);
+    }
+    
+    [Fact]
+    public void GetMine_DayOffAddedInsideApprovedHoliday_TotalsFollowTheNewDayOff()
+    {
+        // Arrange
+        var request = ExistingRequest(HolidayRequestStatus.Approved,
+            new DateOnly(2027, 2, 1), new DateOnly(2027, 2, 5), HolidayAccount.Weeks1To5);
+        request.WorkingDays = 5;
+        request.Hours = 37m;
+        
+        _requestRepository.GetCalendarDaysOff(Arg.Any<DateOnly>(), Arg.Any<DateOnly>())
+            .Returns(new List<DateOnly> { new(2027, 2, 3) });
+
+        //Act
+        var result = Assert.Single(_service.GetMine(_employeeUserId));
+
+        //Assert
+        Assert.Equal(4, result.WorkingDays);
+        Assert.Equal(29.5m, result.Hours);
+    }
 
 
 

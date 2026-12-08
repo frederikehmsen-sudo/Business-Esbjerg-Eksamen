@@ -15,7 +15,6 @@ public class HolidayTransferService(
     HolidayBalanceCalculator calculator,
     TimeProvider timeProvider) : IHolidayTransferService
 {
-    private const decimal Tolerance = 0.0001m;
 
     private static readonly List<HolidayRequestStatus> Active =
         [HolidayRequestStatus.Pending, HolidayRequestStatus.Approved];
@@ -178,7 +177,7 @@ public class HolidayTransferService(
         
         var atExpiry = calculator.Calculate(employee, schedules, ruleSets, usages, pot.UsableTo, transfers: approved);
         var left = FindPot(atExpiry, account, from)!.RemainingDays;
-        if (left < days - Tolerance)
+        if (Round(left) < days)
             throw new ArgumentException(
                 $"Only {Round(left)} days of this holiday year will be left on {pot.UsableTo:yyyy-MM-dd} " +
                 "after your planned holiday.");

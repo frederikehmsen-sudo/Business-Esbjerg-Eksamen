@@ -9,6 +9,7 @@ public class EmployeeService(
     IEmployeeRepository employeeRepository,
     IUserRepository userRepository,
     IWorkScheduleRepository workScheduleRepository,
+    IHolidayRequestRepository requestRepository,
     IPasswordHasher passwordHasher,
     TimeProvider timeProvider) : IEmployeeService
 {
@@ -97,7 +98,7 @@ public class EmployeeService(
         return ToResponse(employee, user);
     }
 
-    public void EndEmployment(Guid id, DateOnly? endDate)
+    public void EndEmployment(Guid actorUserId, Guid id, DateOnly? endDate)
     {
         var employee = GetEmployee(id);
         var user = GetUser(employee);
@@ -119,7 +120,20 @@ public class EmployeeService(
 
         employee.EndDate = end;
 
-        employeeRepository.EndEmployment(employee, user, current);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var cancellations = requestRepository.GetForEmployee(employee.Id)
+            .Where(r => r.StartDate > end && HolidayRequestService.Active.Contains(r.Status))
+            .Select(r => new HolidayRequestEvent
+            {
+                RequestId = r.Id,
+                Status = HolidayRequestStatus.Cancelled,
+                ChangedByUserId = actorUserId,
+                ChangedAt = now,
+                Note = $"Cancelled automatically: employment ended {end:yyyy-MM-dd}.",
+            })
+            .ToList();
+
+        employeeRepository.EndEmployment(employee, user, current, cancellations);
     }
 
     public void ResetPassword(Guid id, ResetPasswordRequest request)

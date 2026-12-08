@@ -5,9 +5,7 @@ import {
     useState,
     type ReactNode,
 } from "react";
-import type { LoginRequest } from "../models/login-request";
-import type { LoginResponse } from "../models/login-response";
-import { API_URL } from "@/config.ts";
+import type { LoginRequest, LoginResponse } from "@/api/Api";
 import { api, UNAUTHORIZED_EVENT } from "@/api/client";
 
 interface AuthContextValue {
@@ -42,30 +40,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 
     async function login(request: LoginRequest) {
-        let response: Response;
+        let data: LoginResponse;
 
         try {
-            response = await fetch(`${API_URL}/login`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(request),
-            });
-        } catch {
+            const res = await api.login.loginCreate(request);
+            data = res.data;
+        } catch (err) {
+            // The generated client throws the Response itself when the status isn't 2xx,
+            // and fetch throws a TypeError when the server can't be reached.
+            if (err instanceof Response) {
+                if (err.status === 401) throw new Error("Incorrect username or password.");
+                throw new Error("Login failed. Please try again later.");
+            }
             throw new Error("Could not reach the server. Please try again.");
         }
 
-        if (response.status === 401) {
-            throw new Error("Incorrect username or password.");
-        }
-
-        if (!response.ok) {
-            throw new Error("Login failed. Please try again later.");
-        }
-
-        const data: LoginResponse = await response.json();
-
-        if (typeof data.token !== "string" || !data.token) {
-            throw new Error("The server returned an invalid token.");
+        if (typeof data.token !== "string" || !data.token || !data.role) {
+            throw new Error("The server returned an invalid response.");
         }
 
         sessionStorage.setItem("token", data.token);

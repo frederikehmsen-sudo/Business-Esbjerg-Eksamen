@@ -8,6 +8,6 @@ public interface IEmployeeService
     EmployeeResponse GetById(Guid id);
     EmployeeResponse Create(CreateEmployeeRequest request);
     EmployeeResponse Update(Guid id, UpdateEmployeeRequest request);
-    void EndEmployment(Guid id, DateOnly? endDate);
+    void EndEmployment(Guid actorUserId, Guid id, DateOnly? endDate);
     void ResetPassword(Guid id, ResetPasswordRequest request);
 }
