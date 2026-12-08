@@ -90,9 +90,7 @@ public class HolidayRequestService(
     public List<HolidayRequestResponse> GetMine(Guid actorUserId)
     {
         var employee = EmployeeForUser(actorUserId);
-        return requestRepository.GetForEmployee(employee.Id)
-            .Select(r => ToResponse(r, employee.Name))
-            .ToList();
+        return ToResponses(requestRepository.GetForEmployee(employee.Id), _ => employee.Name);
     }
 
     public HolidayBalanceResponse GetMyBalance(Guid actorUserId, DateOnly? date) =>
@@ -152,9 +150,7 @@ public class HolidayRequestService(
     {
         var employee = GetEmployee(employeeId);
         EnsureCanSee(actorRole, actorUserId, employee);
-        return requestRepository.GetForEmployee(employee.Id)
-            .Select(r => ToResponse(r, employee.Name))
-            .ToList();
+        return ToResponses(requestRepository.GetForEmployee(employee.Id), _ => employee.Name);
     }
 
     public HolidayBalanceResponse GetBalance(Role actorRole, Guid actorUserId, Guid employeeId, DateOnly? date)
@@ -418,7 +414,7 @@ public class HolidayRequestService(
     private List<HolidayRequestResponse> WithNames(List<HolidayRequest> requests)
     {
         var names = EmployeeNames();
-        return requests.Select(r => ToResponse(r, names.GetValueOrDefault(r.EmployeeId, "Unknown"))).ToList();
+        return ToResponses(requests, id => names.GetValueOrDefault(id, "Unknown"));
     }
 
     private HolidayRequestEvent NewEvent(HolidayRequest request, Guid actorUserId, string? note) => new()
@@ -430,10 +426,32 @@ public class HolidayRequestService(
         Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
     };
 
-    private static HolidayRequestResponse ToResponse(HolidayRequest r, string employeeName) => new(
-        r.Id, r.EmployeeId, employeeName, r.Account.ToString(),
-        r.StartDate, r.EndDate, r.WorkingDays, r.Hours,
-        r.Status.ToString(), r.Comment, r.CreatedAt);
+    private HolidayRequestResponse ToResponse(HolidayRequest r, string employeeName) =>
+        ToResponses([r], _ => employeeName)[0];
+    
+    private List<HolidayRequestResponse> ToResponses(List<HolidayRequest> requests, Func<Guid, string> nameOf)
+    {
+        if (requests.Count == 0)
+            return [];
+
+        var daysOff = requestRepository
+            .GetCalendarDaysOff(requests.Min(r => r.StartDate), requests.Max(r => r.EndDate))
+            .ToHashSet();
+        var schedules = requests
+            .Select(r => r.EmployeeId)
+            .Distinct()
+            .ToDictionary(id => id, id => workScheduleRepository.GetForEmployee(id));
+
+        return requests.Select(r =>
+        {
+            var days = WorkingDays(schedules[r.EmployeeId], daysOff, r.StartDate, r.EndDate);
+            return new HolidayRequestResponse(
+                r.Id, r.EmployeeId, nameOf(r.EmployeeId), r.Account.ToString(),
+                r.StartDate, r.EndDate, days.Count, days.Sum(d => d.Hours),
+                r.Status.ToString(), r.Comment, r.CreatedAt);
+        }).ToList();
+    }
 
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+    
 }

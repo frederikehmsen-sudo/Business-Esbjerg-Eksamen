@@ -123,15 +123,23 @@ public class Seeder(AppDatabase db, IPasswordHasher passwordHasher)
     }
 
     // Seeds Danish public holidays + company days off from 2020 up to next year.
+    private const int CalendarYearsAhead = 3;
+
+    // Runs on every startup: makes sure Danish public holidays exist
     private void SeedCalendarDaysOff()
     {
-        if (db.CalendarDayOffs.Any())
-            return;
-
-        var lastYear = DateTime.Today.Year + 1;
+        var lastYear = DateTime.Today.Year + CalendarYearsAhead;
 
         for (var year = FirstCalendarYear; year <= lastYear; year++)
         {
+            var yearStart = new DateOnly(year, 1, 1);
+            var yearEnd = new DateOnly(year, 12, 31);
+
+            var alreadySeeded = db.CalendarDayOffs.Any(d =>
+                d.Date >= yearStart && d.Date <= yearEnd && d.Type == DayOffType.PublicHoliday);
+            if (alreadySeeded)
+                continue;
+
             foreach (var day in DanishHolidayCalendar.ForYear(year))
                 db.Insert(CalendarDayOffMapper.ToEntity(day));
         }
