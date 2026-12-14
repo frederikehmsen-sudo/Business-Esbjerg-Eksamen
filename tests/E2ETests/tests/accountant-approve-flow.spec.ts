@@ -30,7 +30,7 @@ async function apiLogin(request: APIRequestContext, username: string, password: 
 
 /** Setup through the API: an employee with a full-time schedule who has requested 3 days of holiday. */
 async function createEmployeeWithRequest(request: APIRequestContext, name: string, email: string, start: Date) {
-    const adminToken = await apiLogin(request, 'Admin', '123');
+    const adminToken = await apiLogin(request, 'Admin', 'password123');
 
     const day = { from: '08:00:00', to: '15:24:00' };
     const created = await request.post(`${API}/api/employee`, {
@@ -67,7 +67,7 @@ async function createEmployeeWithRequest(request: APIRequestContext, name: strin
 async function loginAsAccountant(page: Page) {
     await page.goto('/');
     await page.getByLabel('Username').fill('Accountant');
-    await page.getByLabel('Password').fill('123');
+    await page.getByLabel('Password').fill('password123');
     await page.getByRole('button', { name: 'Login' }).click();
     await expect(page).toHaveURL(/\/accountant\/requests$/);
 }

@@ -35,7 +35,7 @@ async function apiLogin(request: APIRequestContext, username: string, password: 
 async function createEmployee(request: APIRequestContext): Promise<string> {
     const id = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
     const email = `e2e-${id}@businessesbjerg.com`;
-    const adminToken = await apiLogin(request, 'Admin', '123');
+    const adminToken = await apiLogin(request, 'Admin', 'password123');
 
     const day = { from: '08:00:00', to: '15:24:00' }; // 7.4 hours
     const response = await request.post(`${API}/api/employee`, {
@@ -114,7 +114,7 @@ test('employee asks to cancel approved holiday and it waits for the accountant',
     expect(created.status()).toBe(201);
     const { id } = await created.json();
 
-    const accountantToken = await apiLogin(request, 'Accountant', '123');
+    const accountantToken = await apiLogin(request, 'Accountant', 'password123');
     const approved = await request.post(`${API}/api/holidayrequest/${id}/approve`, {
         headers: { Authorization: `Bearer ${accountantToken}` },
         data: {},
