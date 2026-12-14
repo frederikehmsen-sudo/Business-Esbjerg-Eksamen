@@ -16,7 +16,7 @@ function shown(iso: string): string {
 async function loginAsAdmin(page: Page) {
     await page.goto('/');
     await page.getByLabel('Username').fill('Admin');
-    await page.getByLabel('Password').fill('123');
+    await page.getByLabel('Password').fill('password123');
     await page.getByRole('button', { name: 'Login' }).click();
     await expect(page).toHaveURL(/\/admin\/employees$/);
 }
