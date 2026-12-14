@@ -12,7 +12,7 @@ public class UserControllerTests(CustomWebApplicationFactory factory) : IClassFi
     private readonly HttpClient _client = factory.CreateClient();
     
     private const string AdminUsername = "Admin";
-    private const string AdminPassword = "123";
+    private const string AdminPassword = "password123";
 
     private async Task<string> LoginAsAdminAsync()
     {

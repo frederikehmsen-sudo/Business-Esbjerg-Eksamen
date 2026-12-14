@@ -45,14 +45,14 @@ public class Seeder(AppDatabase db, IPasswordHasher passwordHasher)
         {
             Id = AdminId,
             Username = "Admin",
-            Password = passwordHasher.HashAndSaltPassword("123"),
+            Password = passwordHasher.HashAndSaltPassword("password123"),
             Role = Role.Admin
         });
         db.Insert(new User
         {
             Id = AccountantId,
             Username = "Accountant",
-            Password = passwordHasher.HashAndSaltPassword("123"),
+            Password = passwordHasher.HashAndSaltPassword("password123"),
             Role = Role.Accountant
         });
     }
@@ -74,7 +74,7 @@ public class Seeder(AppDatabase db, IPasswordHasher passwordHasher)
             {
                 Id = EmployeeUserId,
                 Username = "Employee",
-                Password = passwordHasher.HashAndSaltPassword("123"),
+                Password = passwordHasher.HashAndSaltPassword("password123"),
                 Role = Role.Employee
             });
         }
