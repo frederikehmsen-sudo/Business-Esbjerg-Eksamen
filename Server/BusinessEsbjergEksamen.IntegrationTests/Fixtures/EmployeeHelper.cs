@@ -7,7 +7,7 @@ using Service.DTOs;
 
 public static class EmployeeHelper
 {
-    private const string Password = "password123";
+    private const string Password = CustomWebApplicationFactory.TestSeedPassword;
 
     /// <summary>
     /// Creates a full-time employee (as admin) and returns the employee plus an HttpClient logged in as them.

@@ -12,6 +12,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     private readonly SqliteConnection _keepAliveConnection;
 
     public const string TestJwtSecret = "integration-test-secret-that-is-at-least-32-chars";
+    public const string TestSeedPassword = "integration-test-seed-password";
 
     public CustomWebApplicationFactory()
     {
@@ -22,8 +23,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", _connectionString);
-        
         builder.UseSetting("JwtSecret", TestJwtSecret);
+        builder.UseSetting("SeedPassword", TestSeedPassword);
     }
 
     protected override void Dispose(bool disposing)

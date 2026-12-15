@@ -54,7 +54,7 @@ public class EmployeeControllerTests(CustomWebApplicationFactory factory) : ICla
         Email = $"test-{Guid.NewGuid():N}@businessesbjerg.com",
         StartDate = new DateOnly(2026, 1, 1),
         EmploymentType = EmploymentType.FullTime,
-        InitialPassword = "password123",
+        InitialPassword = CustomWebApplicationFactory.TestSeedPassword,
         WorkSchedule = new WeeklyHoursRequest
         {
             MondayFrom = new TimeOnly(8, 0),

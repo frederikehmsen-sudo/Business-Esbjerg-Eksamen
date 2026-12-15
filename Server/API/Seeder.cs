@@ -8,7 +8,7 @@ using Service.Security;
 
 namespace API;
 
-public class Seeder(AppDatabase db, IPasswordHasher passwordHasher)
+public class Seeder(AppDatabase db, IPasswordHasher passwordHasher, IConfiguration config)
 {
     private static readonly Guid AdminId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid AccountantId = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -17,6 +17,19 @@ public class Seeder(AppDatabase db, IPasswordHasher passwordHasher)
     private static readonly Guid EmployeeProfileId = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
     private const int FirstCalendarYear = 2020;
+
+    // Seed password comes from configuration (user-secrets locally, Fly secret in production).
+    // It is never stored in the repository.
+    private string SeedPassword
+    {
+        get
+        {
+            var password = config["SeedPassword"];
+            if (string.IsNullOrWhiteSpace(password))
+                throw new InvalidOperationException("SeedPassword must be configured");
+            return password;
+        }
+    }
 
     public void Seed()
     {
@@ -45,14 +58,14 @@ public class Seeder(AppDatabase db, IPasswordHasher passwordHasher)
         {
             Id = AdminId,
             Username = "Admin",
-            Password = passwordHasher.HashAndSaltPassword("password123"),
+            Password = passwordHasher.HashAndSaltPassword(SeedPassword),
             Role = Role.Admin
         });
         db.Insert(new User
         {
             Id = AccountantId,
             Username = "Accountant",
-            Password = passwordHasher.HashAndSaltPassword("password123"),
+            Password = passwordHasher.HashAndSaltPassword(SeedPassword),
             Role = Role.Accountant
         });
     }
@@ -74,7 +87,7 @@ public class Seeder(AppDatabase db, IPasswordHasher passwordHasher)
             {
                 Id = EmployeeUserId,
                 Username = "Employee",
-                Password = passwordHasher.HashAndSaltPassword("password123"),
+                Password = passwordHasher.HashAndSaltPassword(SeedPassword),
                 Role = Role.Employee
             });
         }
