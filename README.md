@@ -27,6 +27,8 @@ bun dev
 ## Authorization
 Login uses JWT, and passwords are hashed with Argon2. No secrets are stored in the repo.
 
+
+
 | Role | Can do |
 |---|---|
 | Admin | - Crud for users <br /> - Create, Update and end employment, and reset passwords <br /> - Create holiday rule sets, and get presets <br /> - Add or delete calendar days off, and generate the danish public holiday for a given year <br /> - Add work schedules for employee <br /> - See employees, pending requests and transfers, balance, request and history|
