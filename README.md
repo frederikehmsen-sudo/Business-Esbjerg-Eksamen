@@ -35,17 +35,6 @@ Login uses JWT, and passwords are hashed with Argon2. No secrets are stored in t
 | Accountant | - See all employees, including former <br /> - See pending holiday requests and transfer <br /> - Approve or decline holiday requests, cancellation request and transfer requests <br /> - See all requests, transfers, balance, schedule and history <br /> - Add new schedules for employees |
 | Employee | - Employees can preview, make, and cancel requests for holiday <br /> - Create and cancel transfer requests <br /> - See own requests, transfers, balance, work schedule and status history |
 
-### Demo accounts
-These demo accounts makes it so it is traversable through each role, so it is possible to access the whole system.
-
-| Role | Username | Password |
-|---|---|---|
-| Admin | Admin | password123 |
-| Accountant | Accountant | password123 |
-| Employee | employee@businessesbjerg.com | password123 |
-
-The passwords in these demos are only for this exam. If it would have been a real deployment, the passwords would have been actual passwords.
-
 ## Current state
 **Works:**
 - Login with JWT and role-based routing (Admin / Accountant / Employee)
