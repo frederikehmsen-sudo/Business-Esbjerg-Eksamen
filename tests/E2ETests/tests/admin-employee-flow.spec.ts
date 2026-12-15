@@ -16,7 +16,7 @@ function shown(iso: string): string {
 async function loginAsAdmin(page: Page) {
     await page.goto('/');
     await page.getByLabel('Username').fill('Admin');
-    await page.getByLabel('Password').fill('password123');
+    await page.getByLabel('Password').fill(process.env.SeedPassword);
     await page.getByRole('button', { name: 'Login' }).click();
     await expect(page).toHaveURL(/\/admin\/employees$/);
 }
@@ -41,7 +41,7 @@ test('admin creates an employee with a schedule, adds a new schedule period and 
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Start date').fill(startDate);
     await page.getByLabel('Employment type').selectOption('PartTime');
-    await page.getByLabel('Initial password').fill('password123');
+    await page.getByLabel('Initial password').fill(process.env.SeedPassword);
 
     // Mon/Tue/Thu 08–16, Wed 08–12, Friday off = 28 hours
     await page.getByLabel('Wednesday to').fill('12:00');

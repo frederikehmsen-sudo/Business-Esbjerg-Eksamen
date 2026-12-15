@@ -8,10 +8,10 @@ using Service.DTOs;
 public static class AuthHelper
 {
     public static Task<HttpClient> CreateAdminClientAsync(this CustomWebApplicationFactory factory) =>
-        CreateLoggedInClientAsync(factory, "Admin", "password123");
+        CreateLoggedInClientAsync(factory, "Admin", CustomWebApplicationFactory.TestSeedPassword);
 
     public static Task<HttpClient> CreateAccountantClientAsync(this CustomWebApplicationFactory factory) =>
-        CreateLoggedInClientAsync(factory, "Accountant", "password123");
+        CreateLoggedInClientAsync(factory, "Accountant", CustomWebApplicationFactory.TestSeedPassword);
 
     private static async Task<HttpClient> CreateLoggedInClientAsync(
         CustomWebApplicationFactory factory, string username, string password)

@@ -10,6 +10,8 @@ jobs:
   test-backend:
     name: Run .NET Tests
     runs-on: ubuntu-latest
+    env:
+      SeedPassword: ${{ secrets.SEED_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 

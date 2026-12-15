@@ -41,6 +41,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         ConnectionStrings__Default: 'Data Source=e2e.db',
+        SeedPassword: process.env.SeedPassword ?? '',
       },
     },
     {
